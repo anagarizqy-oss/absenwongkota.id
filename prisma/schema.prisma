@@ -1,0 +1,148 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleAdmin {
+  DAERAH
+  DESA
+  KELOMPOK
+}
+
+enum TingkatSesi {
+  DAERAH
+  DESA
+  KELOMPOK
+}
+
+enum StatusAbsensi {
+  HADIR
+  IZIN
+  SAKIT
+}
+
+enum SumberAbsensi {
+  QR_MANDIRI
+  ADMIN
+}
+
+enum JenisKelamin {
+  LAKI_LAKI
+  PEREMPUAN
+}
+
+enum TargetPeserta {
+  UMUM
+  LAKI_LAKI
+  PEREMPUAN
+}
+
+model Desa {
+  id        Int             @id @default(autoincrement())
+  nama      String          @unique
+  kode      String          @unique
+  createdAt DateTime        @default(now())
+  kelompoks Kelompok[]
+  admins    Admin[]
+  sesis     SesiPengajian[]
+}
+
+model Kelompok {
+  id        Int             @id @default(autoincrement())
+  nama      String
+  desaId    Int
+  desa      Desa            @relation(fields: [desaId], references: [id], onDelete: Cascade)
+  createdAt DateTime        @default(now())
+  admins    Admin[]
+  anggotas  Anggota[]
+  sesis     SesiPengajian[]
+
+  @@unique([desaId, nama])
+}
+
+model Admin {
+  id                Int       @id @default(autoincrement())
+  username          String    @unique
+  passwordHash      String
+  passwordEncrypted String?   @db.Text
+  namaLengkap       String
+  role              RoleAdmin
+  desaId            Int?
+  desa              Desa?                @relation(fields: [desaId], references: [id], onDelete: SetNull)
+  kelompokId        Int?
+  kelompok          Kelompok?            @relation(fields: [kelompokId], references: [id], onDelete: SetNull)
+  createdAt         DateTime             @default(now())
+  deviceSessions    AdminDeviceSession[]
+}
+
+model AdminDeviceSession {
+  id             Int      @id @default(autoincrement())
+  sessionTokenId String   @unique
+  adminId        Int
+  admin          Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+
+  @@index([adminId, expiresAt])
+}
+
+model Anggota {
+  id           Int          @id @default(autoincrement())
+  nama         String
+  jenisKelamin  JenisKelamin @default(LAKI_LAKI)
+  tanggalLahir  DateTime?    @db.Date
+  statusMenikah Boolean      @default(false)
+  noHp          String?      @db.VarChar(25)
+  kelompokId   Int
+  kelompok     Kelompok     @relation(fields: [kelompokId], references: [id], onDelete: Cascade)
+  isBaru       Boolean      @default(false)
+  createdAt    DateTime     @default(now())
+  absensis     Absensi[]
+
+  @@index([kelompokId, nama])
+}
+
+model SesiPengajian {
+  id                 Int           @id @default(autoincrement())
+  kodeSesi           String        @unique
+  judulAgenda        String
+  tingkat            TingkatSesi
+  targetPeserta      TargetPeserta @default(UMUM)
+  targetKategoriJson Json?
+  desaId             Int?
+  desa             Desa?       @relation(fields: [desaId], references: [id], onDelete: Cascade)
+  kelompokId       Int?
+  kelompok         Kelompok?   @relation(fields: [kelompokId], references: [id], onDelete: Cascade)
+  tanggal          DateTime    @db.Date
+  jamMulai         String
+  jamSelesai       String
+  tempat           String
+  daftarMateriJson Json
+  isAktif          Boolean     @default(false)
+  createdAt        DateTime    @default(now())
+  absensis         Absensi[]
+
+  @@index([tingkat, isAktif])
+  @@index([desaId, isAktif])
+  @@index([kelompokId, isAktif])
+}
+
+model Absensi {
+  id        Int           @id @default(autoincrement())
+  sesiId    Int
+  sesi      SesiPengajian @relation(fields: [sesiId], references: [id], onDelete: Cascade)
+  anggotaId Int
+  anggota   Anggota       @relation(fields: [anggotaId], references: [id], onDelete: Cascade)
+  email     String?
+  status    StatusAbsensi
+  alasan    String?       @db.Text
+  sumber    SumberAbsensi
+  createdAt DateTime      @default(now())
+
+  @@unique([sesiId, email])
+  @@unique([sesiId, anggotaId])
+}
