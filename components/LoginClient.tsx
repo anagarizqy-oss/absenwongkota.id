@@ -10,7 +10,6 @@ import {
   Lock,
   MapPin,
   ShieldCheck,
-  Sparkles,
   User,
   Users,
 } from "lucide-react";
@@ -139,20 +138,6 @@ export function LoginClient({ desas }: LoginClientProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     await submitLogin(username, password);
-  };
-
-  const handleDemoLogin = async () => {
-    const demoUser =
-      role === "DAERAH"
-        ? "admin_daerah"
-        : role === "DESA"
-          ? activeDesa?.adminUsername || "admin_wonogiri"
-          : kelompokList.find((k) => k.id === selectedKelompokId)
-              ?.adminUsername || "admin_bulusari";
-
-    setUsername(demoUser);
-    setPassword("admin313354");
-    await submitLogin(demoUser, "admin313354");
   };
 
   return (
@@ -329,26 +314,9 @@ export function LoginClient({ desas }: LoginClientProps) {
             <KeyRound className="h-4 w-4" />
             {loading ? "Memproses..." : "Masuk ke Dashboard"}
           </button>
-
-          <button
-            type="button"
-            disabled={loading}
-            onClick={handleDemoLogin}
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-60"
-          >
-            <Sparkles className="h-4 w-4" />
-            Masuk Cepat (Akun Demo)
-          </button>
         </form>
 
         <InstallShortcutButton variant="login" />
-
-        <p className="mt-4 text-center text-xs text-slate-400">
-          Kata sandi bawaan seluruh akun admin:{" "}
-          <code className="font-mono font-semibold text-slate-600">
-            admin313354
-          </code>
-        </p>
       </div>
     </div>
   );
