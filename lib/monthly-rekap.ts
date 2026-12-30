@@ -144,6 +144,7 @@ export async function getMonthlyRekapPayload(
       statusMenikah: true,
       kelompokId: true,
       kelompok: { select: { desaId: true } },
+      kepengurusans: { select: { tingkat: true } },
     },
   });
 
@@ -152,6 +153,7 @@ export async function getMonthlyRekapPayload(
     id: number;
     jenisKelamin: string;
     kategoriUsia: KategoriUsiaType;
+    kepengurusans: Array<{ tingkat: string }>;
     kelompokId: number;
     desaId: number;
   }> = anggotaRaw.map((a) => ({
@@ -162,6 +164,7 @@ export async function getMonthlyRekapPayload(
       statusMenikah: a.statusMenikah,
       referenceYear,
     }).kategoriUsia,
+    kepengurusans: a.kepengurusans,
     kelompokId: a.kelompokId,
     desaId: a.kelompok.desaId,
   }));
@@ -423,6 +426,9 @@ export async function getMonthlyDashboardStats(
           desa: { select: { id: true, nama: true } },
         },
       },
+      kepengurusans: {
+        select: { tingkat: true },
+      },
     },
     orderBy: { nama: "asc" },
   });
@@ -508,7 +514,11 @@ export async function getMonthlyDashboardStats(
         }
         if (
           !isAnggotaEligibleForSesi(
-            { jenisKelamin: a.jenisKelamin, kategoriUsia },
+            {
+              jenisKelamin: a.jenisKelamin,
+              kategoriUsia,
+              kepengurusans: a.kepengurusans,
+            },
             sesi
           )
         ) {

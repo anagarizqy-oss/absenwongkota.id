@@ -20,6 +20,7 @@ import {
   formatTargetPesertaLabel,
 } from "@/lib/format";
 import { formatTargetKategoriLabel } from "@/lib/kategori-usia";
+import { formatTargetPengurusLabel } from "@/lib/kepengurusan";
 import type {
   KategoriUsiaType,
   MateriItem,
@@ -53,6 +54,7 @@ export interface PublicSesiData {
   tingkat: TingkatSesiType;
   targetPeserta: TargetPesertaType;
   targetKategori: KategoriUsiaType[];
+  targetPengurus?: TingkatSesiType[];
   desaId: number | null;
   desaNama: string | null;
   kelompokId: number | null;
@@ -383,6 +385,11 @@ export function PublicAbsenClient({
             <span className="inline-flex rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-white ring-1 ring-white/25">
               {formatTargetKategoriLabel(sesi.targetKategori)}
             </span>
+            {sesi.targetPengurus && sesi.targetPengurus.length > 0 && (
+              <span className="inline-flex rounded-full bg-amber-400/25 px-2.5 py-0.5 text-[11px] font-bold text-amber-100 ring-1 ring-amber-300/40">
+                {formatTargetPengurusLabel(sesi.targetPengurus)}
+              </span>
+            )}
           </div>
 
           <div className="mt-3 space-y-1.5 text-xs text-emerald-50">
@@ -500,20 +507,22 @@ export function PublicAbsenClient({
                     ? "3. Pilih Nama Anggota"
                     : "2. Pilih Nama Anggota"}
               </label>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsNamaBaru((v) => !v);
-                  setSelectedAnggotaId(null);
-                  setError("");
-                }}
-                className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
-              >
-                <UserPlus className="h-3.5 w-3.5" />
-                {isNamaBaru
-                  ? "Pilih dari daftar"
-                  : "+ Nama saya belum terdaftar"}
-              </button>
+              {(!sesi.targetPengurus || sesi.targetPengurus.length === 0) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsNamaBaru((v) => !v);
+                    setSelectedAnggotaId(null);
+                    setError("");
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                >
+                  <UserPlus className="h-3.5 w-3.5" />
+                  {isNamaBaru
+                    ? "Pilih dari daftar"
+                    : "+ Nama saya belum terdaftar"}
+                </button>
+              )}
             </div>
 
             {isNamaBaru ? (

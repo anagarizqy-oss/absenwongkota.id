@@ -6,11 +6,13 @@ import {
   parseTargetKategoriJson,
   tentukanKategoriUsia,
 } from "./kategori-usia";
+import { parseTargetPengurusJson, sortKepengurusans } from "./kepengurusan";
 import type {
   AdminSession,
   AnggotaAttendanceRow,
   JenisKelaminType,
   KpiStats,
+  PeranPengurusType,
   SesiSummary,
   StatusAbsensiType,
   SumberAbsensiType,
@@ -26,6 +28,7 @@ export function serializeSesi(sesi: {
   tingkat: string;
   targetPeserta: string;
   targetKategoriJson?: unknown;
+  targetPengurusJson?: unknown;
   desaId: number | null;
   desa?: { nama: string } | null;
   kelompokId: number | null;
@@ -45,6 +48,7 @@ export function serializeSesi(sesi: {
     tingkat: sesi.tingkat as TingkatSesiType,
     targetPeserta: (sesi.targetPeserta as TargetPesertaType) || "UMUM",
     targetKategori: parseTargetKategoriJson(sesi.targetKategoriJson),
+    targetPengurus: parseTargetPengurusJson(sesi.targetPengurusJson),
     desaId: sesi.desaId,
     desaNama: sesi.desa?.nama ?? null,
     kelompokId: sesi.kelompokId,
@@ -174,6 +178,12 @@ export async function getDashboardPayload(
           desa: true,
         },
       },
+      kepengurusans: {
+        include: {
+          desa: { select: { nama: true } },
+          kelompok: { select: { nama: true } },
+        },
+      },
     },
     orderBy: { nama: "asc" },
   });
@@ -223,6 +233,18 @@ export async function getDashboardPayload(
       umur,
       kategoriUsia,
       noHp: kategoriUsia === "USIA_DINI" ? null : (a.noHp ?? null),
+      kepengurusans: sortKepengurusans(
+        a.kepengurusans.map((k) => ({
+          id: k.id,
+          tingkat: k.tingkat as TingkatSesiType,
+          desaId: k.desaId,
+          desaNama: k.desa?.nama ?? null,
+          kelompokId: k.kelompokId,
+          kelompokNama: k.kelompok?.nama ?? null,
+          peran: k.peran as PeranPengurusType,
+          jabatan: k.jabatan,
+        }))
+      ),
       isBaru: a.isBaru,
       kelompokId: a.kelompokId,
       kelompokNama: a.kelompok.nama,

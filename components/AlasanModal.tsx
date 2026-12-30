@@ -42,11 +42,10 @@ function AlasanModalForm({
         <div className="flex items-center justify-between pb-3">
           <div>
             <span
-              className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                target.status === "IZIN"
-                  ? "bg-amber-100 text-amber-800"
-                  : "bg-rose-100 text-rose-800"
-              }`}
+              className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${target.status === "IZIN"
+                ? "bg-amber-100 text-amber-800"
+                : "bg-rose-100 text-rose-800"
+                }`}
             >
               Status {target.status}
             </span>

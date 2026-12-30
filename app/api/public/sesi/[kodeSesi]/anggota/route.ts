@@ -5,6 +5,7 @@ import {
   parseTargetKategoriJson,
   tentukanKategoriUsia,
 } from "@/lib/kategori-usia";
+import { parseTargetPengurusJson } from "@/lib/kepengurusan";
 
 export async function GET(
   req: Request,
@@ -30,6 +31,7 @@ export async function GET(
         tingkat: true,
         targetPeserta: true,
         targetKategoriJson: true,
+        targetPengurusJson: true,
         desaId: true,
         kelompokId: true,
         isAktif: true,
@@ -66,6 +68,7 @@ export async function GET(
     }
 
     const targetKategori = parseTargetKategoriJson(sesi.targetKategoriJson);
+    const targetPengurus = parseTargetPengurusJson(sesi.targetPengurusJson);
 
     const anggotasRaw = await prisma.anggota.findMany({
       where: {
@@ -82,6 +85,13 @@ export async function GET(
         jenisKelamin: true,
         tanggalLahir: true,
         statusMenikah: true,
+        ...(targetPengurus.length > 0
+          ? {
+              kepengurusans: {
+                select: { tingkat: true },
+              },
+            }
+          : {}),
       },
     });
 
@@ -94,8 +104,15 @@ export async function GET(
           referenceYear,
         });
         return isAnggotaEligibleForSesi(
-          { jenisKelamin: a.jenisKelamin, kategoriUsia },
-          { targetPeserta: sesi.targetPeserta, targetKategori }
+          {
+            jenisKelamin: a.jenisKelamin,
+            kategoriUsia,
+            kepengurusans:
+              "kepengurusans" in a && Array.isArray(a.kepengurusans)
+                ? a.kepengurusans
+                : undefined,
+          },
+          { targetPeserta: sesi.targetPeserta, targetKategori, targetPengurus }
         );
       })
       .map((a) => ({

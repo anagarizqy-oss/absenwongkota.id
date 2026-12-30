@@ -22,6 +22,7 @@ import {
   formatTargetPesertaLabel,
 } from "@/lib/format";
 import { formatTargetKategoriLabel } from "@/lib/kategori-usia";
+import { formatTargetPengurusLabel } from "@/lib/kepengurusan";
 import { AlasanModal } from "./AlasanModal";
 import { PaginationControls } from "./PaginationControls";
 import type {
@@ -214,6 +215,11 @@ export function ChecklistPanel({
                       <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
                         {formatTargetKategoriLabel(sesi.targetKategori)}
                       </span>
+                      {sesi.targetPengurus.length > 0 && (
+                        <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900 ring-1 ring-amber-300">
+                          {formatTargetPengurusLabel(sesi.targetPengurus)}
+                        </span>
+                      )}
                       <span className="font-mono text-[11px] text-slate-400">
                         {sesi.kodeSesi}
                       </span>

@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import {
+  Award,
   Download,
   FileSpreadsheet,
   Heart,
@@ -16,13 +17,19 @@ import {
   X,
 } from "lucide-react";
 import { KATEGORI_USIA_META, KATEGORI_USIA_ORDER, formatTanggalLahirIndo, tentukanKategoriUsia } from "@/lib/kategori-usia";
+import {
+  PERAN_PENGURUS_META,
+  formatKepengurusanBadge,
+} from "@/lib/kepengurusan";
 import { buildWhatsappUrl } from "@/lib/phone";
+import { KepengurusanSummaryCard } from "./KepengurusanSummaryCard";
 import { PaginationControls } from "./PaginationControls";
 import type {
   AdminSession,
   AnggotaAttendanceRow,
   JenisKelaminType,
   KategoriUsiaType,
+  PeranPengurusType,
   WilayahBreakdownItem,
 } from "@/lib/types";
 
@@ -48,6 +55,9 @@ export function AnggotaPanel({
   const [filterDesaId, setFilterDesaId] = useState<number>(0);
   const [filterKelompokId, setFilterKelompokId] = useState<number>(0);
   const [filterKategori, setFilterKategori] = useState<"ALL" | KategoriUsiaType>("ALL");
+  const [filterKepengurusan, setFilterKepengurusan] = useState<
+    "ALL" | "PENGURUS_ANY" | "KIAYI_WAKIL"
+  >("ALL");
   const [genderTab, setGenderTab] = useState<GenderViewTab>("SPLIT");
   const [groupMode, setGroupMode] = useState<GroupMode>("GENDER");
   const [pageSize, setPageSize] = useState<number>(50);
@@ -83,6 +93,14 @@ export function AnggotaPanel({
     ok: boolean;
     message: string;
   } | null>(null);
+
+  // Quick modal tetapkan pengurus / kiayi per baris anggota
+  const [pengurusModalRow, setPengurusModalRow] =
+    useState<AnggotaAttendanceRow | null>(null);
+  const [modalPeran, setModalPeran] = useState<PeranPengurusType>("PENGURUS");
+  const [modalJabatan, setModalJabatan] = useState("");
+  const [savingPengurus, setSavingPengurus] = useState(false);
+  const [pengurusError, setPengurusError] = useState("");
 
   // Excel import
   const [excelFile, setExcelFile] = useState<File | null>(null);
@@ -128,9 +146,24 @@ export function AnggotaPanel({
   }, [scopedRows]);
 
   const filteredBase = useMemo(() => {
-    if (filterKategori === "ALL") return scopedRows;
-    return scopedRows.filter((a) => a.kategoriUsia === filterKategori);
-  }, [scopedRows, filterKategori]);
+    return scopedRows.filter((a) => {
+      if (filterKategori !== "ALL" && a.kategoriUsia !== filterKategori) {
+        return false;
+      }
+      if (filterKepengurusan === "PENGURUS_ANY") {
+        if (a.kepengurusans.length === 0) return false;
+      } else if (filterKepengurusan === "KIAYI_WAKIL") {
+        if (
+          !a.kepengurusans.some(
+            (k) => k.peran === "KIAYI" || k.peran === "WAKIL_KIAYI"
+          )
+        ) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [scopedRows, filterKategori, filterKepengurusan]);
 
   const lakiLakiList = useMemo(
     () => filteredBase.filter((a) => a.jenisKelamin === "LAKI_LAKI"),
@@ -316,6 +349,77 @@ export function AnggotaPanel({
     await fetch(`/api/anggota/${id}`, { method: "DELETE" });
     setSelectedIds((prev) => prev.filter((item) => item !== id));
     await onRefresh();
+  };
+
+  const getOwnLevelKepengurusan = (row: AnggotaAttendanceRow) =>
+    row.kepengurusans.find((k) => {
+      if (k.tingkat !== admin.role) return false;
+      if (admin.role === "DESA") return k.desaId === admin.desaId;
+      if (admin.role === "KELOMPOK") return k.kelompokId === admin.kelompokId;
+      return true;
+    }) ?? null;
+
+  const openPengurusModal = (row: AnggotaAttendanceRow) => {
+    const existing = getOwnLevelKepengurusan(row);
+    setPengurusModalRow(row);
+    setModalPeran(existing?.peran ?? "PENGURUS");
+    setModalJabatan(existing?.jabatan ?? "");
+    setPengurusError("");
+  };
+
+  const handleSavePengurus = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pengurusModalRow) return;
+    if (modalPeran === "PENGURUS" && modalJabatan.trim().length < 2) {
+      setPengurusError("Tuliskan bagian/jabatan pengurus minimal 2 karakter.");
+      return;
+    }
+
+    setSavingPengurus(true);
+    setPengurusError("");
+    try {
+      const res = await fetch("/api/kepengurusan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          anggotaId: pengurusModalRow.id,
+          peran: modalPeran,
+          jabatan: modalPeran === "PENGURUS" ? modalJabatan.trim() : null,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setPengurusError(json.error || "Gagal menyimpan status kepengurusan.");
+        setSavingPengurus(false);
+        return;
+      }
+      setPengurusModalRow(null);
+      await onRefresh();
+    } catch {
+      setPengurusError("Terjadi kesalahan koneksi.");
+    }
+    setSavingPengurus(false);
+  };
+
+  const handleRemoveOwnPengurus = async (kepengurusanId: number) => {
+    setSavingPengurus(true);
+    setPengurusError("");
+    try {
+      const res = await fetch(`/api/kepengurusan/${kepengurusanId}`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setPengurusError(json.error || "Gagal menghapus status pengurus.");
+        setSavingPengurus(false);
+        return;
+      }
+      setPengurusModalRow(null);
+      await onRefresh();
+    } catch {
+      setPengurusError("Terjadi kesalahan koneksi.");
+    }
+    setSavingPengurus(false);
   };
 
   const validSelectedSet = useMemo(() => {
@@ -610,6 +714,18 @@ export function AnggotaPanel({
                           </span>
                         )}
                       </div>
+                      {a.kepengurusans.length > 0 && (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {a.kepengurusans.map((k) => (
+                            <span
+                              key={k.id}
+                              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${PERAN_PENGURUS_META[k.peran].badgeClass}`}
+                            >
+                              {formatKepengurusanBadge(k)}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </td>
                     <td className="px-3.5 py-3">
                       <button
@@ -714,6 +830,20 @@ export function AnggotaPanel({
                             </span>
                           </button>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => openPengurusModal(a)}
+                          className={`inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-bold transition ${
+                            getOwnLevelKepengurusan(a)
+                              ? "border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                              : "border border-slate-200 bg-white text-slate-600 hover:border-amber-300 hover:bg-amber-50 hover:text-amber-800"
+                          }`}
+                          aria-label={`Atur pengurus ${a.nama}`}
+                          title="Atur Status Pengurus / Kiayi"
+                        >
+                          <Award className="h-3.5 w-3.5" />
+                          <span className="hidden xl:inline">Pengurus</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => openEditModal(a)}
@@ -1127,6 +1257,13 @@ export function AnggotaPanel({
         )}
       </div>
 
+      {/* Struktur Kiayi, Wakil Kiayi & Pengurus */}
+      <KepengurusanSummaryCard
+        admin={admin}
+        anggotaRows={anggotaRows}
+        onRefresh={onRefresh}
+      />
+
       {/* Tabel Data Anggota */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -1191,6 +1328,22 @@ export function AnggotaPanel({
                 ))}
               </select>
             )}
+
+            <select
+              value={filterKepengurusan}
+              onChange={(e) => {
+                setFilterKepengurusan(
+                  e.target.value as "ALL" | "PENGURUS_ANY" | "KIAYI_WAKIL"
+                );
+                setPageBySection({});
+              }}
+              aria-label="Filter status kepengurusan"
+              className="min-h-[40px] rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-emerald-600"
+            >
+              <option value="ALL">Semua Jabatan</option>
+              <option value="PENGURUS_ANY">Semua Pengurus &amp; Kiayi</option>
+              <option value="KIAYI_WAKIL">Khusus Kiayi &amp; Wakil Kiayi</option>
+            </select>
           </div>
         </div>
 
@@ -1568,6 +1721,120 @@ export function AnggotaPanel({
                 >
                   {savingEdit ? "Menyimpan..." : "Simpan Perubahan"}
                 </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Tetapkan Status Pengurus / Kiayi per Anggota */}
+      {pengurusModalRow && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-md rounded-t-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:rounded-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Status Pengurus &amp; Kiayi ({admin.role})
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {pengurusModalRow.nama} • {pengurusModalRow.kelompokNama} (Desa{" "}
+                  {pengurusModalRow.desaNama})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPengurusModalRow(null)}
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSavePengurus} className="mt-4 space-y-4">
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  Peran di Tingkat {admin.role}
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(["PENGURUS", "KIAYI", "WAKIL_KIAYI"] as const).map((p) => {
+                    const active = modalPeran === p;
+                    return (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => setModalPeran(p)}
+                        className={`min-h-[42px] rounded-xl border px-2 text-xs font-bold transition ${
+                          active
+                            ? "border-emerald-600 bg-emerald-600 text-white shadow-xs"
+                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        {PERAN_PENGURUS_META[p].label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {modalPeran === "PENGURUS" && (
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    Bagian / Jabatan Pengurus (Ketik Bebas)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={modalJabatan}
+                    onChange={(e) => setModalJabatan(e.target.value)}
+                    placeholder="Contoh: Ketua, Sekretaris, Penerobos, Bendahara..."
+                    className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3.5 text-sm outline-none focus:border-emerald-600"
+                  />
+                </div>
+              )}
+
+              {pengurusError && (
+                <div className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+                  {pengurusError}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                {(() => {
+                  const ownExisting = getOwnLevelKepengurusan(pengurusModalRow);
+                  return ownExisting ? (
+                    <button
+                      type="button"
+                      disabled={savingPengurus}
+                      onClick={() => handleRemoveOwnPengurus(ownExisting.id)}
+                      className="min-h-[42px] rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
+                    >
+                      Lepas Status
+                    </button>
+                  ) : (
+                    <span />
+                  );
+                })()}
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPengurusModalRow(null)}
+                    className="min-h-[42px] rounded-xl border border-slate-200 px-4 text-xs font-semibold text-slate-700"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingPengurus}
+                    className="min-h-[42px] rounded-xl bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                  >
+                    {savingPengurus ? "Menyimpan..." : "Konfirmasi & Simpan"}
+                  </button>
+                </div>
               </div>
             </form>
           </div>

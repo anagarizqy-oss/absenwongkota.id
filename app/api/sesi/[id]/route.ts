@@ -3,6 +3,10 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { canAdminOwnSesi, getCurrentAdmin } from "@/lib/auth";
 import { parseTargetKategoriJson } from "@/lib/kategori-usia";
+import {
+  getAllowedTargetPengurusOptions,
+  parseTargetPengurusJson,
+} from "@/lib/kepengurusan";
 import { serializeSesi } from "@/lib/dashboard-data";
 import type { MateriItem } from "@/lib/types";
 
@@ -52,6 +56,15 @@ export async function PATCH(
         ? rawTarget
         : "UMUM";
     const targetKategori = parseTargetKategoriJson(body.targetKategori);
+    const allowedPengurusSet = new Set(
+      getAllowedTargetPengurusOptions(admin.role).map((o) => o.id)
+    );
+    const targetPengurus =
+      body.targetPengurus !== undefined
+        ? parseTargetPengurusJson(body.targetPengurus).filter((t) =>
+            allowedPengurusSet.has(t)
+          )
+        : parseTargetPengurusJson(existing.targetPengurusJson);
     const isAktif =
       body.isAktif !== undefined ? Boolean(body.isAktif) : existing.isAktif;
 
@@ -105,6 +118,10 @@ export async function PATCH(
         targetKategoriJson:
           targetKategori.length > 0
             ? (targetKategori as unknown as object)
+            : Prisma.DbNull,
+        targetPengurusJson:
+          targetPengurus.length > 0
+            ? (targetPengurus as unknown as object)
             : Prisma.DbNull,
         daftarMateriJson: daftarMateri as unknown as object,
         isAktif,

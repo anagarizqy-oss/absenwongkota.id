@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentAdmin } from "@/lib/auth";
 import { parseIsoDateToUtc, tentukanKategoriUsia } from "@/lib/kategori-usia";
+import { sortKepengurusans } from "@/lib/kepengurusan";
 import { sanitizeNoHpByKategori } from "@/lib/phone";
+import type { PeranPengurusType, TingkatSesiType } from "@/lib/types";
 
 export async function GET(req: Request) {
   try {
@@ -51,6 +53,12 @@ export async function GET(req: Request) {
             desa: { select: { id: true, nama: true } },
           },
         },
+        kepengurusans: {
+          include: {
+            desa: { select: { nama: true } },
+            kelompok: { select: { nama: true } },
+          },
+        },
       },
       orderBy: { nama: "asc" },
     });
@@ -75,6 +83,18 @@ export async function GET(req: Request) {
           umur,
           kategoriUsia,
           noHp: kategoriUsia === "USIA_DINI" ? null : a.noHp,
+          kepengurusans: sortKepengurusans(
+            a.kepengurusans.map((k) => ({
+              id: k.id,
+              tingkat: k.tingkat as TingkatSesiType,
+              desaId: k.desaId,
+              desaNama: k.desa?.nama ?? null,
+              kelompokId: k.kelompokId,
+              kelompokNama: k.kelompok?.nama ?? null,
+              peran: k.peran as PeranPengurusType,
+              jabatan: k.jabatan,
+            }))
+          ),
           isBaru: a.isBaru,
           kelompokId: a.kelompokId,
           kelompokNama: a.kelompok.nama,

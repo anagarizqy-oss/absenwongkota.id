@@ -4,6 +4,7 @@ export type StatusAbsensiType = "HADIR" | "IZIN" | "SAKIT";
 export type SumberAbsensiType = "QR_MANDIRI" | "ADMIN";
 export type JenisKelaminType = "LAKI_LAKI" | "PEREMPUAN";
 export type TargetPesertaType = "UMUM" | "LAKI_LAKI" | "PEREMPUAN";
+export type PeranPengurusType = "KIAYI" | "WAKIL_KIAYI" | "PENGURUS";
 export type KategoriUsiaType =
   | "USIA_DINI"
   | "REMAJA"
@@ -35,6 +36,7 @@ export interface SesiSummary {
   tingkat: TingkatSesiType;
   targetPeserta: TargetPesertaType;
   targetKategori: KategoriUsiaType[];
+  targetPengurus: TingkatSesiType[];
   desaId: number | null;
   desaNama: string | null;
   kelompokId: number | null;
@@ -66,6 +68,17 @@ export interface WilayahBreakdownItem extends KpiStats {
   jumlahKelompok?: number;
 }
 
+export interface KepengurusanItem {
+  id: number;
+  tingkat: TingkatSesiType;
+  desaId: number | null;
+  desaNama: string | null;
+  kelompokId: number | null;
+  kelompokNama: string | null;
+  peran: PeranPengurusType;
+  jabatan: string | null;
+}
+
 export interface AnggotaAttendanceRow {
   id: number;
   nama: string;
@@ -75,6 +88,7 @@ export interface AnggotaAttendanceRow {
   umur: number | null;
   kategoriUsia: KategoriUsiaType;
   noHp: string | null;
+  kepengurusans: KepengurusanItem[];
   isBaru: boolean;
   kelompokId: number;
   kelompokNama: string;

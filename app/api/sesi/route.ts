@@ -3,6 +3,10 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentAdmin } from "@/lib/auth";
 import { generateKodeSesi } from "@/lib/format";
 import { parseTargetKategoriJson } from "@/lib/kategori-usia";
+import {
+  getAllowedTargetPengurusOptions,
+  parseTargetPengurusJson,
+} from "@/lib/kepengurusan";
 import { serializeSesi } from "@/lib/dashboard-data";
 import type { MateriItem } from "@/lib/types";
 
@@ -64,6 +68,12 @@ export async function POST(req: Request) {
         ? rawTarget
         : "UMUM";
     const targetKategori = parseTargetKategoriJson(body.targetKategori);
+    const allowedPengurusSet = new Set(
+      getAllowedTargetPengurusOptions(admin.role).map((o) => o.id)
+    );
+    const targetPengurus = parseTargetPengurusJson(body.targetPengurus).filter(
+      (t) => allowedPengurusSet.has(t)
+    );
     const isAktif = Boolean(body.isAktif ?? true);
 
     const rawMateri = Array.isArray(body.daftarMateri) ? body.daftarMateri : [];
@@ -118,6 +128,8 @@ export async function POST(req: Request) {
         targetPeserta,
         targetKategoriJson:
           targetKategori.length > 0 ? (targetKategori as unknown as object) : undefined,
+        targetPengurusJson:
+          targetPengurus.length > 0 ? (targetPengurus as unknown as object) : undefined,
         desaId,
         kelompokId,
         tanggal,

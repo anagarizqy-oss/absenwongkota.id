@@ -5,6 +5,7 @@ import {
   parseTargetKategoriJson,
   tentukanKategoriUsia,
 } from "@/lib/kategori-usia";
+import { parseTargetPengurusJson } from "@/lib/kepengurusan";
 import {
   PublicAbsenClient,
   type PublicDesaData,
@@ -33,6 +34,7 @@ export default async function PublicAbsenPage(props: {
   }
 
   const targetKategori = parseTargetKategoriJson(sesiRaw.targetKategoriJson);
+  const targetPengurus = parseTargetPengurusJson(sesiRaw.targetPengurusJson);
 
   const sesi: PublicSesiData = {
     kodeSesi: sesiRaw.kodeSesi,
@@ -40,6 +42,7 @@ export default async function PublicAbsenPage(props: {
     tingkat: sesiRaw.tingkat as TingkatSesiType,
     targetPeserta: (sesiRaw.targetPeserta as TargetPesertaType) || "UMUM",
     targetKategori,
+    targetPengurus,
     desaId: sesiRaw.desaId,
     desaNama: sesiRaw.desa?.nama ?? null,
     kelompokId: sesiRaw.kelompokId,
@@ -103,6 +106,13 @@ export default async function PublicAbsenPage(props: {
           jenisKelamin: true,
           tanggalLahir: true,
           statusMenikah: true,
+          ...(targetPengurus.length > 0
+            ? {
+                kepengurusans: {
+                  select: { tingkat: true },
+                },
+              }
+            : {}),
         },
       })
     : [];
@@ -116,8 +126,15 @@ export default async function PublicAbsenPage(props: {
         referenceYear,
       });
       return isAnggotaEligibleForSesi(
-        { jenisKelamin: a.jenisKelamin, kategoriUsia },
-        { targetPeserta: sesi.targetPeserta, targetKategori }
+        {
+          jenisKelamin: a.jenisKelamin,
+          kategoriUsia,
+          kepengurusans:
+            "kepengurusans" in a && Array.isArray(a.kepengurusans)
+              ? a.kepengurusans
+              : undefined,
+        },
+        { targetPeserta: sesi.targetPeserta, targetKategori, targetPengurus }
       );
     })
     .map((a) => ({

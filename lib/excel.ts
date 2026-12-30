@@ -18,6 +18,7 @@ import {
   formatTargetKategoriLabel,
   parseIsoDateToUtc,
 } from "./kategori-usia";
+import { formatTargetPengurusLabel } from "./kepengurusan";
 import { normalizeNoHp } from "./phone";
 import type { KategoriUsiaType } from "./types";
 
@@ -585,6 +586,7 @@ export interface AnggotaExportRow {
   umur: number | null;
   kategoriUsia: KategoriUsiaType;
   noHp: string | null;
+  kepengurusanLabel?: string;
   kelompokNama: string;
   desaNama: string;
 }
@@ -643,6 +645,7 @@ export function buildAnggotaWorkbook(params: {
       "Kategori Usia",
       "Status",
       "No HP / WA",
+      "Kepengurusan / Kiayi",
       "Kelompok",
       "Desa",
     ],
@@ -658,6 +661,7 @@ export function buildAnggotaWorkbook(params: {
       KATEGORI_USIA_META[row.kategoriUsia].label,
       row.statusMenikah ? "(M)" : "Belum Menikah",
       row.kategoriUsia === "USIA_DINI" ? "-" : (row.noHp || "-"),
+      row.kepengurusanLabel || "-",
       row.kelompokNama,
       row.desaNama,
     ]);
@@ -674,6 +678,7 @@ export function buildAnggotaWorkbook(params: {
     { wch: 24 },
     { wch: 16 },
     { wch: 18 },
+    { wch: 28 },
     { wch: 22 },
     { wch: 16 },
   ];
@@ -826,7 +831,11 @@ export function buildMonthlyRekapWorkbook(params: {
           ? `Desa ${sesi.desaNama ?? "-"}`
           : `Kelompok ${sesi.kelompokNama ?? "-"}`;
 
-    const targetLabel = `${formatTargetPesertaLabel(sesi.targetPeserta)} • ${formatTargetKategoriLabel(sesi.targetKategori)}`;
+    const targetLabel = `${formatTargetPesertaLabel(sesi.targetPeserta)} • ${formatTargetKategoriLabel(sesi.targetKategori)}${
+      sesi.targetPengurus && sesi.targetPengurus.length > 0
+        ? ` • ${formatTargetPengurusLabel(sesi.targetPengurus)}`
+        : ""
+    }`;
 
     aoa.push([
       idx + 1,

@@ -1,4 +1,4 @@
-import type { KategoriUsiaType } from "./types";
+import type { KategoriUsiaType, TingkatSesiType } from "./types";
 
 export interface KategoriUsiaMeta {
   id: KategoriUsiaType;
@@ -241,10 +241,12 @@ export function isAnggotaEligibleForSesi(
   anggota: {
     jenisKelamin: string;
     kategoriUsia: KategoriUsiaType;
+    kepengurusans?: Array<{ tingkat: TingkatSesiType | string }>;
   },
   sesi: {
     targetPeserta: string;
     targetKategori: KategoriUsiaType[];
+    targetPengurus?: TingkatSesiType[];
   }
 ): boolean {
   if (
@@ -254,7 +256,20 @@ export function isAnggotaEligibleForSesi(
     return false;
   }
   if (sesi.targetKategori.length > 0) {
-    return sesi.targetKategori.includes(anggota.kategoriUsia);
+    if (!sesi.targetKategori.includes(anggota.kategoriUsia)) {
+      return false;
+    }
+  }
+  if (sesi.targetPengurus && sesi.targetPengurus.length > 0) {
+    const memberLevels = new Set(
+      (anggota.kepengurusans ?? []).map((k) => String(k.tingkat).toUpperCase())
+    );
+    const matchesPengurus = sesi.targetPengurus.some((t) =>
+      memberLevels.has(t)
+    );
+    if (!matchesPengurus) {
+      return false;
+    }
   }
   return true;
 }

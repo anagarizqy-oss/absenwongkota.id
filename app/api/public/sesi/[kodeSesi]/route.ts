@@ -6,6 +6,7 @@ import {
   parseTargetKategoriJson,
   tentukanKategoriUsia,
 } from "@/lib/kategori-usia";
+import { parseTargetPengurusJson } from "@/lib/kepengurusan";
 
 export async function GET(
   _req: Request,
@@ -31,6 +32,7 @@ export async function GET(
     }
 
     const targetKategori = parseTargetKategoriJson(sesi.targetKategoriJson);
+    const targetPengurus = parseTargetPengurusJson(sesi.targetPengurusJson);
 
     if (!sesi.isAktif) {
       return NextResponse.json({
@@ -42,6 +44,7 @@ export async function GET(
           tingkat: sesi.tingkat,
           targetPeserta: sesi.targetPeserta,
           targetKategori,
+          targetPengurus,
           tanggal: sesi.tanggal.toISOString(),
           jamMulai: sesi.jamMulai,
           jamSelesai: sesi.jamSelesai,
@@ -98,6 +101,13 @@ export async function GET(
             jenisKelamin: true,
             tanggalLahir: true,
             statusMenikah: true,
+            ...(targetPengurus.length > 0
+              ? {
+                  kepengurusans: {
+                    select: { tingkat: true },
+                  },
+                }
+              : {}),
           },
         })
       : [];
@@ -111,8 +121,15 @@ export async function GET(
           referenceYear,
         });
         return isAnggotaEligibleForSesi(
-          { jenisKelamin: a.jenisKelamin, kategoriUsia },
-          { targetPeserta: sesi.targetPeserta, targetKategori }
+          {
+            jenisKelamin: a.jenisKelamin,
+            kategoriUsia,
+            kepengurusans:
+              "kepengurusans" in a && Array.isArray(a.kepengurusans)
+                ? a.kepengurusans
+                : undefined,
+          },
+          { targetPeserta: sesi.targetPeserta, targetKategori, targetPengurus }
         );
       })
       .map((a) => ({
@@ -143,6 +160,7 @@ export async function GET(
         tingkat: sesi.tingkat,
         targetPeserta: sesi.targetPeserta,
         targetKategori,
+        targetPengurus,
         desaId: sesi.desaId,
         desaNama: sesi.desa?.nama ?? null,
         kelompokId: sesi.kelompokId,

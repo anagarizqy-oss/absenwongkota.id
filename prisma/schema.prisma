@@ -41,25 +41,33 @@ enum TargetPeserta {
   PEREMPUAN
 }
 
+enum PeranPengurus {
+  KIAYI
+  WAKIL_KIAYI
+  PENGURUS
+}
+
 model Desa {
-  id        Int             @id @default(autoincrement())
-  nama      String          @unique
-  kode      String          @unique
-  createdAt DateTime        @default(now())
-  kelompoks Kelompok[]
-  admins    Admin[]
-  sesis     SesiPengajian[]
+  id            Int             @id @default(autoincrement())
+  nama          String          @unique
+  kode          String          @unique
+  createdAt     DateTime        @default(now())
+  kelompoks     Kelompok[]
+  admins        Admin[]
+  sesis         SesiPengajian[]
+  kepengurusans Kepengurusan[]
 }
 
 model Kelompok {
-  id        Int             @id @default(autoincrement())
-  nama      String
-  desaId    Int
-  desa      Desa            @relation(fields: [desaId], references: [id], onDelete: Cascade)
-  createdAt DateTime        @default(now())
-  admins    Admin[]
-  anggotas  Anggota[]
-  sesis     SesiPengajian[]
+  id            Int             @id @default(autoincrement())
+  nama          String
+  desaId        Int
+  desa          Desa            @relation(fields: [desaId], references: [id], onDelete: Cascade)
+  createdAt     DateTime        @default(now())
+  admins        Admin[]
+  anggotas      Anggota[]
+  sesis         SesiPengajian[]
+  kepengurusans Kepengurusan[]
 
   @@unique([desaId, nama])
 }
@@ -100,10 +108,29 @@ model Anggota {
   kelompokId   Int
   kelompok     Kelompok     @relation(fields: [kelompokId], references: [id], onDelete: Cascade)
   isBaru       Boolean      @default(false)
-  createdAt    DateTime     @default(now())
-  absensis     Absensi[]
+  createdAt     DateTime       @default(now())
+  absensis      Absensi[]
+  kepengurusans Kepengurusan[]
 
   @@index([kelompokId, nama])
+}
+
+model Kepengurusan {
+  id         Int           @id @default(autoincrement())
+  anggotaId  Int
+  anggota    Anggota       @relation(fields: [anggotaId], references: [id], onDelete: Cascade)
+  tingkat    TingkatSesi
+  desaId     Int?
+  desa       Desa?         @relation(fields: [desaId], references: [id], onDelete: Cascade)
+  kelompokId Int?
+  kelompok   Kelompok?     @relation(fields: [kelompokId], references: [id], onDelete: Cascade)
+  peran      PeranPengurus @default(PENGURUS)
+  jabatan    String?       @db.VarChar(80)
+  createdAt  DateTime      @default(now())
+
+  @@unique([anggotaId, tingkat])
+  @@index([tingkat, desaId])
+  @@index([tingkat, kelompokId])
 }
 
 model SesiPengajian {
@@ -113,6 +140,7 @@ model SesiPengajian {
   tingkat            TingkatSesi
   targetPeserta      TargetPeserta @default(UMUM)
   targetKategoriJson Json?
+  targetPengurusJson Json?
   desaId             Int?
   desa             Desa?       @relation(fields: [desaId], references: [id], onDelete: Cascade)
   kelompokId       Int?

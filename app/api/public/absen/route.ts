@@ -8,6 +8,7 @@ import {
   parseTargetKategoriJson,
   tentukanKategoriUsia,
 } from "@/lib/kategori-usia";
+import { parseTargetPengurusJson } from "@/lib/kepengurusan";
 import type { StatusAbsensiType } from "@/lib/types";
 
 export async function POST(req: Request) {
@@ -118,6 +119,18 @@ export async function POST(req: Request) {
       );
     }
 
+    const targetPengurus = parseTargetPengurusJson(sesi.targetPengurusJson);
+
+    if (isNamaBaru && targetPengurus.length > 0) {
+      return NextResponse.json(
+        {
+          error:
+            "Sesi pengajian khusus pengurus hanya dapat diisi oleh anggota yang sudah ditandai sebagai Pengurus / Kiayi / Wakil Kiayi oleh admin.",
+        },
+        { status: 403 }
+      );
+    }
+
     if (isNamaBaru && !namaBaru) {
       return NextResponse.json(
         { error: "Tuliskan nama lengkap Anda." },
@@ -161,6 +174,9 @@ export async function POST(req: Request) {
       } else {
         const anggota = await tx.anggota.findUnique({
           where: { id: finalAnggotaId as number },
+          include: {
+            kepengurusans: { select: { tingkat: true } },
+          },
         });
         if (!anggota || anggota.kelompokId !== kelompok.id) {
           throw new Error("ANGGOTA_NOT_FOUND");
@@ -172,8 +188,12 @@ export async function POST(req: Request) {
         });
         if (
           !isAnggotaEligibleForSesi(
-            { jenisKelamin: anggota.jenisKelamin, kategoriUsia },
-            { targetPeserta: sesi.targetPeserta, targetKategori }
+            {
+              jenisKelamin: anggota.jenisKelamin,
+              kategoriUsia,
+              kepengurusans: anggota.kepengurusans,
+            },
+            { targetPeserta: sesi.targetPeserta, targetKategori, targetPengurus }
           )
         ) {
           throw new Error("GENDER_MISMATCH");

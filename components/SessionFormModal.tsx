@@ -7,15 +7,22 @@ import {
   SELECTABLE_KATEGORI_USIA,
   formatTargetKategoriLabel,
 } from "@/lib/kategori-usia";
+import {
+  formatTargetPengurusLabel,
+  getAllowedTargetPengurusOptions,
+} from "@/lib/kepengurusan";
 import type {
   KategoriUsiaType,
   MateriItem,
+  RoleAdminType,
   SesiSummary,
   TargetPesertaType,
+  TingkatSesiType,
 } from "@/lib/types";
 
 interface SessionFormModalProps {
   open: boolean;
+  adminRole: RoleAdminType;
   editingSesi?: SesiSummary | null;
   onClose: () => void;
   onCreated?: (sesi: SesiSummary) => void;
@@ -24,6 +31,7 @@ interface SessionFormModalProps {
 
 export function SessionFormModal({
   open,
+  adminRole,
   editingSesi = null,
   onClose,
   onCreated,
@@ -34,6 +42,7 @@ export function SessionFormModal({
   return (
     <SessionFormInner
       key={editingSesi ? `edit-${editingSesi.id}` : "new"}
+      adminRole={adminRole}
       editingSesi={editingSesi}
       onClose={onClose}
       onCreated={onCreated}
@@ -43,11 +52,13 @@ export function SessionFormModal({
 }
 
 function SessionFormInner({
+  adminRole,
   editingSesi,
   onClose,
   onCreated,
   onUpdated,
 }: {
+  adminRole: RoleAdminType;
   editingSesi: SesiSummary | null;
   onClose: () => void;
   onCreated?: (sesi: SesiSummary) => void;
@@ -72,6 +83,9 @@ function SessionFormInner({
   const [targetKategori, setTargetKategori] = useState<KategoriUsiaType[]>(
     editingSesi?.targetKategori ?? []
   );
+  const [targetPengurus, setTargetPengurus] = useState<TingkatSesiType[]>(
+    editingSesi?.targetPengurus ?? []
+  );
   const [isAktif, setIsAktif] = useState(editingSesi?.isAktif ?? true);
   const [daftarMateri, setDaftarMateri] = useState<MateriItem[]>(
     editingSesi?.daftarMateri && editingSesi.daftarMateri.length > 0
@@ -90,6 +104,16 @@ function SessionFormInner({
       }
       return next;
     });
+  };
+
+  const allowedPengurusOptions = getAllowedTargetPengurusOptions(adminRole);
+
+  const togglePengurus = (tingkat: TingkatSesiType) => {
+    setTargetPengurus((prev) =>
+      prev.includes(tingkat)
+        ? prev.filter((t) => t !== tingkat)
+        : [...prev, tingkat]
+    );
   };
 
   const addMateriRow = () => {
@@ -131,6 +155,7 @@ function SessionFormInner({
           tempat,
           targetPeserta,
           targetKategori,
+          targetPengurus,
           daftarMateri,
           isAktif,
         }),
@@ -305,6 +330,65 @@ function SessionFormInner({
             <p className="mt-1 text-[11px] text-slate-400">
               Sistem otomatis memilih anggota kelompok yang sesuai gender &amp;
               kategori usia terpilih pada daftar absensi dan QR.
+            </p>
+          </div>
+
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label className="text-xs font-semibold text-slate-700">
+                Jenis Kepesertaan / Pengurus (Wajib Kiayi &amp; Wakil Kiayi)
+              </label>
+              <span className="text-[11px] font-semibold text-amber-700">
+                {formatTargetPengurusLabel(targetPengurus)}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setTargetPengurus([])}
+                className={`flex min-h-[44px] flex-col items-start justify-center rounded-xl border px-3 py-1.5 text-left transition ${
+                  targetPengurus.length === 0
+                    ? "border-emerald-600 bg-emerald-600 text-white shadow-xs"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                <span className="text-xs font-bold">Semua Jamaah</span>
+                <span
+                  className={`text-[10px] ${
+                    targetPengurus.length === 0
+                      ? "text-emerald-100"
+                      : "text-slate-400"
+                  }`}
+                >
+                  Pengajian umum (bukan khusus pengurus)
+                </span>
+              </button>
+
+              {allowedPengurusOptions.map((opt) => {
+                const selected = targetPengurus.includes(opt.id);
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => togglePengurus(opt.id)}
+                    className={`flex min-h-[44px] flex-col items-start justify-center rounded-xl border px-3 py-1.5 text-left transition ${
+                      selected
+                        ? "border-amber-500 bg-amber-50 text-amber-950 ring-2 ring-amber-400/30"
+                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <span className="text-xs font-bold">{opt.label}</span>
+                    <span className="text-[10px] text-slate-500">
+                      {opt.desc}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-1 text-[11px] text-slate-400">
+              {adminRole === "DAERAH" || adminRole === "DESA"
+                ? "Boleh pilih lebih dari satu tingkat pengurus. Bapak Kiayi & Wakil Kiayi di tingkat terpilih otomatis wajib ikut."
+                : "Jika dipilih Pengurus Kelompok, Bapak Kiayi & Wakil Kiayi kelompok otomatis wajib ikut."}
             </p>
           </div>
 

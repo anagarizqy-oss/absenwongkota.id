@@ -31,6 +31,7 @@ import {
   formatTargetPesertaLabel,
 } from "@/lib/format";
 import { formatTargetKategoriLabel } from "@/lib/kategori-usia";
+import { formatTargetPengurusLabel } from "@/lib/kepengurusan";
 import { buildWhatsappUrl } from "@/lib/phone";
 import type {
   AdminSession,
@@ -606,6 +607,14 @@ export function DashboardClient({
                           {formatTargetPesertaLabel(selectedSesi.targetPeserta)} •{" "}
                           {formatTargetKategoriLabel(selectedSesi.targetKategori)}
                         </span>
+
+                        {selectedSesi.targetPengurus.length > 0 && (
+                          <span className="rounded-full bg-amber-400/25 px-3 py-1 text-xs font-bold text-amber-100 ring-1 ring-amber-300/40">
+                            {formatTargetPengurusLabel(
+                              selectedSesi.targetPengurus
+                            )}
+                          </span>
+                        )}
                       </div>
 
                       <h2 className="text-2xl font-extrabold leading-tight sm:text-3xl">
@@ -1164,6 +1173,7 @@ export function DashboardClient({
 
       <SessionFormModal
         open={showNewSesiModal}
+        adminRole={data.admin.role}
         editingSesi={editingSesi}
         onClose={() => {
           setShowNewSesiModal(false);

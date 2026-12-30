@@ -3,7 +3,13 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentAdmin } from "@/lib/auth";
 import { buildAnggotaWorkbook } from "@/lib/excel";
 import { KATEGORI_USIA_META, tentukanKategoriUsia } from "@/lib/kategori-usia";
-import type { JenisKelaminType, KategoriUsiaType } from "@/lib/types";
+import { formatKepengurusanBadge, sortKepengurusans } from "@/lib/kepengurusan";
+import type {
+  JenisKelaminType,
+  KategoriUsiaType,
+  PeranPengurusType,
+  TingkatSesiType,
+} from "@/lib/types";
 
 export async function GET(req: Request) {
   try {
@@ -79,6 +85,12 @@ export async function GET(req: Request) {
             desa: { select: { id: true, nama: true } },
           },
         },
+        kepengurusans: {
+          include: {
+            desa: { select: { nama: true } },
+            kelompok: { select: { nama: true } },
+          },
+        },
       },
       orderBy: { nama: "asc" },
     });
@@ -101,6 +113,23 @@ export async function GET(req: Request) {
         umur,
         kategoriUsia: kat,
         noHp: kat === "USIA_DINI" ? null : a.noHp,
+        kepengurusanLabel:
+          a.kepengurusans.length > 0
+            ? sortKepengurusans(
+                a.kepengurusans.map((k) => ({
+                  id: k.id,
+                  tingkat: k.tingkat as TingkatSesiType,
+                  desaId: k.desaId,
+                  desaNama: k.desa?.nama ?? null,
+                  kelompokId: k.kelompokId,
+                  kelompokNama: k.kelompok?.nama ?? null,
+                  peran: k.peran as PeranPengurusType,
+                  jabatan: k.jabatan,
+                }))
+              )
+                .map(formatKepengurusanBadge)
+                .join("; ")
+            : "-",
         kelompokNama: a.kelompok.nama,
         desaNama: a.kelompok.desa.nama,
       };
