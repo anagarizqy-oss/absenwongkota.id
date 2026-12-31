@@ -230,10 +230,10 @@ export function MonthlyMonitoringSection({
   }> = [
     {
       key: "HADIR",
-      label: "Hadir (Bulan Ini)",
+      label: "Hadir",
       pct: overall?.hadirPct ?? 0,
       count: overall?.hadir ?? 0,
-      subtext: `${overall?.hadir ?? 0} dari ${overall?.totalSlot ?? 0} kehadiran`,
+      subtext: `${overall?.hadir ?? 0}/${overall?.totalSlot ?? 0} hadir`,
       cardCls: "border-emerald-200 bg-emerald-50/50 hover:border-emerald-400",
       activeRing: "ring-2 ring-emerald-500 border-emerald-500",
       iconBg: "bg-emerald-600 text-white",
@@ -241,10 +241,10 @@ export function MonthlyMonitoringSection({
     },
     {
       key: "IZIN",
-      label: "Izin (Bulan Ini)",
+      label: "Izin",
       pct: overall?.izinPct ?? 0,
       count: overall?.izin ?? 0,
-      subtext: `${overall?.izin ?? 0} kali izin tercatat`,
+      subtext: `${overall?.izin ?? 0} izin`,
       cardCls: "border-amber-200 bg-amber-50/50 hover:border-amber-400",
       activeRing: "ring-2 ring-amber-500 border-amber-500",
       iconBg: "bg-amber-500 text-white",
@@ -252,10 +252,10 @@ export function MonthlyMonitoringSection({
     },
     {
       key: "SAKIT",
-      label: "Sakit (Bulan Ini)",
+      label: "Sakit",
       pct: overall?.sakitPct ?? 0,
       count: overall?.sakit ?? 0,
-      subtext: `${overall?.sakit ?? 0} kali sakit tercatat`,
+      subtext: `${overall?.sakit ?? 0} sakit`,
       cardCls: "border-rose-200 bg-rose-50/50 hover:border-rose-400",
       activeRing: "ring-2 ring-rose-500 border-rose-500",
       iconBg: "bg-rose-500 text-white",
@@ -263,10 +263,10 @@ export function MonthlyMonitoringSection({
     },
     {
       key: "ALPA",
-      label: "Alpa / Tidak Hadir",
+      label: "Alpa",
       pct: overall?.alpaPct ?? 0,
       count: overall?.alpa ?? 0,
-      subtext: `${overall?.alpa ?? 0} kali tanpa keterangan`,
+      subtext: `${overall?.alpa ?? 0} alpa`,
       cardCls: "border-slate-300 bg-slate-50 hover:border-slate-500",
       activeRing: "ring-2 ring-slate-700 border-slate-700",
       iconBg: "bg-slate-700 text-white",
@@ -373,11 +373,10 @@ export function MonthlyMonitoringSection({
             </div>
             <div>
               <h3 className="text-base font-extrabold text-slate-900 sm:text-lg">
-                Persentase Kehadiran Bulanan — {formatBulanIndo(bulan)}
+                Rekap Bulanan — {formatBulanIndo(bulan)}
               </h3>
               <p className="text-xs text-slate-500">
-                {scopeLabel} • {stats?.totalSesi ?? 0} kegiatan bulan ini • Klik
-                angka persentase untuk melihat anggota paling sering Alpa/Izin/Sakit.
+                {scopeLabel} • {stats?.totalSesi ?? 0} kegiatan
               </p>
             </div>
           </div>
@@ -454,10 +453,6 @@ export function MonthlyMonitoringSection({
                   <div className="mt-0.5 text-[11px] font-medium text-slate-600">
                     {c.subtext}
                   </div>
-                  <div className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
-                    <span>Lihat daftar</span>
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </div>
                 </div>
               </button>
             );
@@ -495,24 +490,14 @@ export function MonthlyMonitoringSection({
                 )}
                 <h4 className="text-sm font-bold text-slate-900">
                   {admin.role === "DAERAH" && !drillDesaId
-                    ? `Rekap Kehadiran 1 Bulan Penuh Per Desa (${formatBulanIndo(bulan)})`
-                    : `Rekap Kehadiran 1 Bulan Penuh Per Kelompok — Desa ${activeDrillDesa?.desaNama ?? admin.desaNama ?? ""}`}
+                    ? `Per Desa — ${formatBulanIndo(bulan)}`
+                    : `Per Kelompok — Desa ${activeDrillDesa?.desaNama ?? admin.desaNama ?? ""}`}
                 </h4>
-                <p className="text-xs text-slate-500">
-                  Klik persentase <strong>Izin</strong>, <strong>Sakit</strong>,
-                  atau <strong>Alpa</strong> pada kartu desa/kelompok untuk langsung
-                  memantau anggota terkait.
-                </p>
               </div>
             </div>
 
             {admin.role === "DAERAH" && !drillDesaId ? (
-              <>
-                <p className="mt-3 flex items-center justify-between text-[11px] font-semibold text-emerald-700 sm:hidden">
-                  <span>Geser ke samping untuk melihat desa</span>
-                  <span>{stats.desaStats.length} Desa →</span>
-                </p>
-                <div className="mt-2.5 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:mt-4 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
+                <div className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:mt-4 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
                   {stats.desaStats.map((desa) => (
                     <div
                       key={desa.desaId}
@@ -558,14 +543,8 @@ export function MonthlyMonitoringSection({
                     </div>
                   ))}
                 </div>
-              </>
             ) : (
-              <>
-                <p className="mt-3 flex items-center justify-between text-[11px] font-semibold text-emerald-700 sm:hidden">
-                  <span>Geser ke samping untuk daftar kelompok</span>
-                  <span>{visibleKelompokCards.length} Kelompok →</span>
-                </p>
-                <div className="mt-2.5 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:mt-4 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
+                <div className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:mt-4 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
                   {visibleKelompokCards.map((kel) => (
                     <div
                       key={kel.kelompokId}
@@ -609,7 +588,6 @@ export function MonthlyMonitoringSection({
                     </div>
                   ))}
                 </div>
-              </>
             )}
           </div>
         )}
@@ -627,19 +605,14 @@ export function MonthlyMonitoringSection({
               <h3 className="text-base font-extrabold text-slate-900">
                 Monitoring Anggota —{" "}
                 {focusStatus === "ALPA"
-                  ? "Paling Sering Alpa"
+                  ? "Sering Alpa"
                   : focusStatus === "IZIN"
-                    ? "Paling Sering Izin"
+                    ? "Sering Izin"
                     : focusStatus === "SAKIT"
-                      ? "Paling Sering Sakit"
-                      : "Kehadiran Tertinggi"}{" "}
-                ({formatBulanIndo(bulan)})
+                      ? "Sering Sakit"
+                      : "Kehadiran Tertinggi"}
               </h3>
             </div>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Diurutkan otomatis dari frekuensi terbanyak. Klik tombol nomor WA
-              untuk langsung menghubungi anggota melalui WhatsApp.
-            </p>
           </div>
 
           <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">

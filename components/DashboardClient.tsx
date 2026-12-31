@@ -82,6 +82,7 @@ export function DashboardClient({
   const router = useRouter();
   const [data, setData] = useState<DashboardPayload>(initialData);
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
+  const [dashboardView, setDashboardView] = useState<"sesi" | "bulanan">("sesi");
   const [selectedSesiId, setSelectedSesiId] = useState<number | undefined>(
     initialData.selectedSesi?.id
   );
@@ -514,11 +515,9 @@ export function DashboardClient({
                     </div>
                     <div>
                       <div className="text-xs font-extrabold uppercase tracking-wider text-amber-800">
-                        Notifikasi Sesi{" "}
                         {notif.tingkat === "DAERAH"
-                          ? "Pengajian Daerah"
-                          : `Pengajian Desa ${notif.desaNama ?? ""}`}{" "}
-                        Sedang Dibuka
+                          ? "Sesi Daerah Dibuka"
+                          : `Sesi Desa ${notif.desaNama ?? ""} Dibuka`}
                       </div>
                       <div className="mt-0.5 text-sm font-bold text-slate-900">
                         {notif.judulAgenda}
@@ -549,99 +548,128 @@ export function DashboardClient({
 
           {/* TAB 1: DASHBOARD */}
           {activeTab === "dashboard" && (
-            <div className="space-y-6">
+            <div className="space-y-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
-                    Dashboard Analitik Presensi
-                  </h1>
-                  <p className="text-xs text-slate-500">{roleBadgeLabel}</p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <div>
+                    <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+                      Dashboard
+                    </h1>
+                    <p className="text-xs text-slate-500">{roleBadgeLabel}</p>
+                  </div>
+
+                  <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
+                    <button
+                      type="button"
+                      onClick={() => setDashboardView("sesi")}
+                      className={`min-h-[34px] rounded-lg px-3 text-xs font-bold transition ${
+                        dashboardView === "sesi"
+                          ? "bg-emerald-600 text-white"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      Sesi Aktif
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDashboardView("bulanan")}
+                      className={`min-h-[34px] rounded-lg px-3 text-xs font-bold transition ${
+                        dashboardView === "bulanan"
+                          ? "bg-emerald-600 text-white"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      Rekap Bulanan
+                    </button>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  {data.sessions.length > 0 && (
-                    <select
-                      value={selectedSesi?.id ?? ""}
-                      onChange={(e) => handleSelectSesi(Number(e.target.value))}
-                      className="min-h-[42px] max-w-xs rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600"
+                {dashboardView === "sesi" && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {data.sessions.length > 0 && (
+                      <select
+                        value={selectedSesi?.id ?? ""}
+                        onChange={(e) => handleSelectSesi(Number(e.target.value))}
+                        className="min-h-[40px] max-w-xs rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600"
+                      >
+                        {data.sessions.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            [{s.isAktif ? "AKTIF" : "TUTUP"}] {s.judulAgenda}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setShowNewSesiModal(true)}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700"
                     >
-                      {data.sessions.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          [{s.isAktif ? "AKTIF" : "TUTUP"}] {s.judulAgenda}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setShowNewSesiModal(true)}
-                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700"
-                  >
-                    <Plus className="h-4 w-4" />
-                    Buat Sesi
-                  </button>
-                </div>
+                      <Plus className="h-4 w-4" />
+                      Buat Sesi
+                    </button>
+                  </div>
+                )}
               </div>
 
-              {selectedSesi ? (
-                <section className="rounded-2xl bg-gradient-to-r from-emerald-900 via-emerald-800 to-emerald-600 p-6 text-white shadow-md sm:p-7">
-                  <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider ${
-                            selectedSesi.isAktif
-                              ? "bg-white/20 text-white ring-1 ring-white/30"
-                              : "bg-slate-900/40 text-slate-200 ring-1 ring-white/15"
-                          }`}
-                        >
-                          <span
-                            className={`h-2 w-2 rounded-full ${
-                              selectedSesi.isAktif
-                                ? "animate-pulse bg-emerald-300"
-                                : "bg-slate-400"
-                            }`}
-                          />
-                          {selectedSesi.isAktif
-                            ? "Sesi Aktif Dibuka"
-                            : "Sesi Ditutup"}
-                        </span>
-
-                        <span className="rounded-full bg-emerald-950/40 px-3 py-1 text-xs font-semibold text-emerald-100">
-                          {selectedSesi.tingkat === "DAERAH"
-                            ? "Pengajian Daerah"
-                            : selectedSesi.tingkat === "DESA"
-                              ? `Desa ${selectedSesi.desaNama ?? ""}`
-                              : `Kelompok ${selectedSesi.kelompokNama ?? ""}`}
-                        </span>
-
-                        {selectedSesi.targetAnggotaIds.length > 0 ? (
-                          <span className="rounded-full bg-violet-400/30 px-3 py-1 text-xs font-bold text-violet-100 ring-1 ring-violet-300/40">
-                            Khusus {selectedSesi.targetAnggotaIds.length} Orang
-                            Terpilih
-                          </span>
-                        ) : (
-                          <>
-                            <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/25">
-                              {formatTargetPesertaLabel(
-                                selectedSesi.targetPeserta
-                              )}{" "}
-                              •{" "}
-                              {formatTargetKategoriLabel(
-                                selectedSesi.targetKategori
-                              )}
+              {dashboardView === "sesi" ? (
+                <>
+                  {selectedSesi ? (
+                    <section className="rounded-2xl bg-gradient-to-r from-emerald-900 via-emerald-800 to-emerald-600 p-5 text-white shadow-md sm:p-6">
+                      <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                        <div className="space-y-2.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
+                                selectedSesi.isAktif
+                                  ? "bg-white/20 text-white ring-1 ring-white/30"
+                                  : "bg-slate-900/40 text-slate-200 ring-1 ring-white/15"
+                              }`}
+                            >
+                              <span
+                                className={`h-2 w-2 rounded-full ${
+                                  selectedSesi.isAktif
+                                    ? "animate-pulse bg-emerald-300"
+                                    : "bg-slate-400"
+                                }`}
+                              />
+                              {selectedSesi.isAktif ? "Aktif" : "Ditutup"}
                             </span>
 
-                            {selectedSesi.targetPengurus.length > 0 && (
-                              <span className="rounded-full bg-amber-400/25 px-3 py-1 text-xs font-bold text-amber-100 ring-1 ring-amber-300/40">
-                                {formatTargetPengurusLabel(
-                                  selectedSesi.targetPengurus
-                                )}
+                            <span className="rounded-full bg-emerald-950/40 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-100">
+                              {selectedSesi.tingkat === "DAERAH"
+                                ? "Daerah"
+                                : selectedSesi.tingkat === "DESA"
+                                  ? `Desa ${selectedSesi.desaNama ?? ""}`
+                                  : `${selectedSesi.kelompokNama ?? ""}`}
+                            </span>
+
+                            {selectedSesi.targetAnggotaIds.length > 0 ? (
+                              <span className="rounded-full bg-violet-400/30 px-2.5 py-0.5 text-[11px] font-bold text-violet-100 ring-1 ring-violet-300/40">
+                                Khusus {selectedSesi.targetAnggotaIds.length}{" "}
+                                Orang
                               </span>
+                            ) : (
+                              <>
+                                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white ring-1 ring-white/25">
+                                  {formatTargetPesertaLabel(
+                                    selectedSesi.targetPeserta
+                                  )}{" "}
+                                  •{" "}
+                                  {formatTargetKategoriLabel(
+                                    selectedSesi.targetKategori
+                                  )}
+                                </span>
+
+                                {selectedSesi.targetPengurus.length > 0 && (
+                                  <span className="rounded-full bg-amber-400/25 px-2.5 py-0.5 text-[11px] font-bold text-amber-100 ring-1 ring-amber-300/40">
+                                    {formatTargetPengurusLabel(
+                                      selectedSesi.targetPengurus
+                                    )}
+                                  </span>
+                                )}
+                              </>
                             )}
-                          </>
-                        )}
-                      </div>
+                          </div>
 
                       <h2 className="text-2xl font-extrabold leading-tight sm:text-3xl">
                         {selectedSesi.judulAgenda}
@@ -737,19 +765,15 @@ export function DashboardClient({
               ) : (
                 <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
                   <h2 className="text-lg font-bold text-slate-900">
-                    Belum Ada Sesi Pengajian
+                    Belum Ada Sesi
                   </h2>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Buat sesi pengajian pertama Anda untuk mulai mencatat
-                    presensi dan menampilkan QR code.
-                  </p>
                   <button
                     type="button"
                     onClick={() => setShowNewSesiModal(true)}
                     className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-semibold text-white hover:bg-emerald-700"
                   >
                     <Plus className="h-4 w-4" />
-                    Buat Sesi Pengajian
+                    Buat Sesi
                   </button>
                 </section>
               )}
@@ -858,12 +882,7 @@ export function DashboardClient({
                 {data.admin.role === "DAERAH" &&
                   !drillDesaId &&
                   !drillKelompokId && (
-                    <>
-                      <p className="mt-4 flex items-center justify-between text-[11px] font-semibold text-emerald-700 sm:hidden">
-                        <span>Geser ke samping untuk melihat desa</span>
-                        <span>{data.desaBreakdown.length} Desa →</span>
-                      </p>
-                      <div className="mt-2.5 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:mt-5 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
+                    <div className="mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:mt-5 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
                         {data.desaBreakdown.map((desa) => (
                           <button
                             key={desa.id}
@@ -913,16 +932,10 @@ export function DashboardClient({
                           </button>
                         ))}
                       </div>
-                    </>
                   )}
 
                 {drillDesaId && !drillKelompokId && (
-                  <>
-                    <p className="mt-4 flex items-center justify-between text-[11px] font-semibold text-emerald-700 sm:hidden">
-                      <span>Geser ke samping untuk daftar kelompok</span>
-                      <span>{filteredKelompokCards.length} Kelompok →</span>
-                    </p>
-                    <div className="mt-2.5 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:mt-5 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
+                    <div className="mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:mt-5 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
                       {filteredKelompokCards.map((kel) => (
                         <button
                           key={kel.id}
@@ -972,7 +985,6 @@ export function DashboardClient({
                         </button>
                       ))}
                     </div>
-                  </>
                 )}
 
                 {drillKelompokId && (() => {
@@ -1097,8 +1109,10 @@ export function DashboardClient({
                   );
                 })()}
               </section>
-
-              <MonthlyMonitoringSection admin={data.admin} />
+                </>
+              ) : (
+                <MonthlyMonitoringSection admin={data.admin} />
+              )}
             </div>
           )}
 

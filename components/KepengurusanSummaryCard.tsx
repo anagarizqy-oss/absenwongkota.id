@@ -172,12 +172,10 @@ export function KepengurusanSummaryCard({
           </div>
           <div>
             <h2 className="text-base font-bold text-slate-900">
-              Struktur Kiayi &amp; Pengurus — {levelTitle}
+              Kiayi &amp; Pengurus — {levelTitle}
             </h2>
             <p className="text-xs text-slate-500">
-              Maksimal <strong>1 Bapak Kiayi</strong> dan{" "}
-              <strong>2 Wakil Kiayi</strong>. Pengurus bisa diketik bebas bagiannya
-              dan otomatis terkonfirmasi di data anggota.
+              Maks. 1 Kiayi &amp; 2 Wakil Kiayi
             </p>
           </div>
         </div>

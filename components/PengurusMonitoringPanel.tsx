@@ -336,17 +336,11 @@ export function PengurusMonitoringPanel() {
       <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-900 via-emerald-800 to-emerald-600 p-6 text-white shadow-lg">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-emerald-50 ring-1 ring-white/25">
-              <Award className="h-3.5 w-3.5" />
-              Khusus Admin Daerah • Monitoring Struktural
-            </div>
-            <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight sm:text-3xl">
-              Pantau Persentase Pengurus
+            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+              Pantau Pengurus
             </h2>
-            <p className="mt-1 max-w-2xl text-sm text-emerald-50/90">
-              Memantau persentase kehadiran Bapak Kiayi, Wakil Kiayi, dan
-              seluruh Pengurus Daerah, Desa, maupun Kelompok — otomatis tersusun
-              rapi berdasarkan jabatan yang diisi masing-masing admin.
+            <p className="mt-1 text-xs text-emerald-50/85 sm:text-sm">
+              Daerah, Desa &amp; Kelompok • Tersusun per Jabatan
             </p>
           </div>
 
@@ -474,19 +468,8 @@ export function PengurusMonitoringPanel() {
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h3 className="text-base font-bold text-slate-900">
-              Daftar Pengurus Tersusun Otomatis per Jabatan
+              Daftar Pengurus ({filteredItems.length})
             </h3>
-            <p className="text-xs text-slate-500">
-              Menampilkan{" "}
-              <span className="font-bold text-slate-800">
-                {filteredItems.length}
-              </span>{" "}
-              jabatan pengurus{" "}
-              {sortMode === "BY_JABATAN"
-                ? `dalam ${groupedSections.length} kelompok jabatan`
-                : "dalam mode peringkat persentase"}
-              .
-            </p>
           </div>
 
           <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
@@ -648,11 +631,13 @@ export function PengurusMonitoringPanel() {
                           {group.rows.length} orang
                         </span>
                       </div>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        Hadir {group.hadir} • Izin {group.izin} • Sakit{" "}
-                        {group.sakit} • Alpa {group.alpa} dari {group.totalWajib}{" "}
-                        kehadiran wajib
-                      </p>
+                      <div className="mt-0.5 flex flex-wrap gap-x-2.5 text-[11px] font-semibold text-slate-500">
+                        <span className="text-emerald-700">H {group.hadir}</span>
+                        <span className="text-amber-700">I {group.izin}</span>
+                        <span className="text-rose-700">S {group.sakit}</span>
+                        <span>A {group.alpa}</span>
+                        <span className="text-slate-400">({group.totalWajib} sesi)</span>
+                      </div>
                     </div>
                   </div>
 
@@ -831,11 +816,7 @@ function PengurusRowsTable({
                     {item.nama}
                   </p>
                   <p className="text-[11px] text-slate-500">
-                    Tugas: {item.wilayahLabel}
-                  </p>
-                  <p className="text-[11px] text-slate-400">
-                    Anggota {item.anggotaKelompokNama} • Desa{" "}
-                    {item.anggotaDesaNama}
+                    {item.wilayahLabel}
                   </p>
                 </div>
                 <span
@@ -853,14 +834,12 @@ function PengurusRowsTable({
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-slate-600">
-                    Wajib: {item.totalWajib}
-                  </span>
-                  <span className="text-emerald-700">Hadir: {item.hadir}</span>
-                  <span className="text-amber-700">Izin: {item.izin}</span>
-                  <span className="text-rose-700">Sakit: {item.sakit}</span>
-                  <span className="text-slate-500">Alpa: {item.alpa}</span>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="text-slate-600">{item.totalWajib} sesi</span>
+                  <span className="text-emerald-700">H {item.hadir}</span>
+                  <span className="text-amber-700">I {item.izin}</span>
+                  <span className="text-rose-700">S {item.sakit}</span>
+                  <span className="text-slate-500">A {item.alpa}</span>
                 </div>
                 {waUrl && (
                   <a

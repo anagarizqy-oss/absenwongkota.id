@@ -710,7 +710,7 @@ export function AnggotaPanel({
                         {a.nama}
                         {a.isBaru && (
                           <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                            Baru (QR)
+                            Baru
                           </span>
                         )}
                       </div>
@@ -739,9 +739,7 @@ export function AnggotaPanel({
                             : "bg-rose-50 text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100"
                         }`}
                       >
-                        {a.jenisKelamin === "LAKI_LAKI"
-                          ? "Laki-laki"
-                          : "Perempuan"}
+                        {a.jenisKelamin === "LAKI_LAKI" ? "L" : "P"}
                       </button>
                     </td>
                     <td className="px-3.5 py-3">
@@ -760,17 +758,10 @@ export function AnggotaPanel({
                           <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
                           {meta.shortLabel}
                         </span>
-                        {a.statusMenikah ? (
+                        {a.statusMenikah && (
                           <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
                             M
                           </span>
-                        ) : (
-                          a.umur !== null &&
-                          a.umur >= 17 && (
-                            <span className="text-[10px] font-medium text-slate-400">
-                              Belum Menikah
-                            </span>
-                          )
                         )}
                       </div>
                     </td>
@@ -1162,12 +1153,10 @@ export function AnggotaPanel({
                 </div>
                 <div>
                   <h2 className="text-base font-bold text-slate-900">
-                    Smart Excel Import (.xlsx)
+                    Import Excel (.xlsx)
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Otomatis baca <strong>Nama</strong>, <strong>JK</strong>,{" "}
-                    <strong>Tanggal Lahir</strong>, <strong>(M)</strong>, &amp;{" "}
-                    <strong>No HP/WA</strong>.
+                    Format: Nama, JK (L/P), Tgl Lahir, (M), No. HP
                   </p>
                 </div>
               </div>
@@ -1210,15 +1199,7 @@ export function AnggotaPanel({
               <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-emerald-200 bg-emerald-50/40 px-4 py-3.5 text-center transition hover:border-emerald-400 hover:bg-emerald-50">
                 <Upload className="h-5 w-5 text-emerald-600" />
                 <span className="mt-1 text-xs font-semibold text-slate-700">
-                  {excelFile
-                    ? excelFile.name
-                    : "Pilih file Excel (.xlsx) daftar jamaah kelompok"}
-                </span>
-                <span className="mt-1 text-[11px] leading-relaxed text-slate-500">
-                  Kolom didukung: <strong>Nama</strong> |{" "}
-                  <strong>JK (L/P)</strong> | <strong>Tanggal Lahir</strong> |{" "}
-                  <strong>Status</strong> (<em>(M)</em>) |{" "}
-                  <strong>No HP / WA</strong> (Usia Dini dikosongi)
+                  {excelFile ? excelFile.name : "Pilih file .xlsx"}
                 </span>
                 <input
                   type="file"
@@ -1272,8 +1253,7 @@ export function AnggotaPanel({
               Data Anggota (Urut A–Z)
             </h3>
             <p className="text-xs text-slate-500">
-              Menampilkan {filteredBase.length} dari {totalScoped} anggota •
-              Umur dihitung dari tahun {currentYear}.
+              {filteredBase.length} / {totalScoped} anggota
             </p>
           </div>
 

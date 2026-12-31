@@ -326,13 +326,9 @@ export function ChecklistPanel({
                 </h3>
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                  Sinkronisasi Real-Time
+                  Live
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Peserta yang scan QR mandiri otomatis tercentang. Klik tombol
-                status di bawah untuk mengabsenkan anggota secara manual.
-              </p>
             </div>
             <button
               type="button"

@@ -252,13 +252,13 @@ export function AdminAccountsPanel({
             <div>
               <h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">
                 {admin.role === "DAERAH"
-                  ? "Kelola Akun & Kata Sandi Admin Desa & Kelompok"
-                  : `Kelola Akun & Kata Sandi Admin Kelompok — Desa ${admin.desaNama ?? ""}`}
+                  ? "Kelola Akun Admin"
+                  : `Admin Kelompok — Desa ${admin.desaNama ?? ""}`}
               </h1>
               <p className="mt-0.5 text-xs text-slate-500">
                 {admin.role === "DAERAH"
-                  ? `Pantau kata sandi dan bantu reset akun apabila Admin Desa (${desaCount}) atau Admin Kelompok (${kelompokCount}) lupa kata sandi.`
-                  : `Pantau kata sandi dan bantu reset akun apabila Admin Kelompok (${kelompokCount}) di Desa ${admin.desaNama ?? ""} lupa kata sandi.`}
+                  ? `${desaCount} Admin Desa • ${kelompokCount} Admin Kelompok`
+                  : `${kelompokCount} Admin Kelompok`}
               </p>
             </div>
           </div>
