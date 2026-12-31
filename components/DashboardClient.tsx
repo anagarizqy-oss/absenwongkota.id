@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Award,
   BellRing,
   BookOpen,
   Building2,
@@ -51,6 +52,7 @@ import { PaginationControls } from "./PaginationControls";
 import { QrLaporanPanel } from "./QrLaporanPanel";
 import { ProfileModal } from "./ProfileModal";
 import { AdminAccountsPanel } from "./AdminAccountsPanel";
+import { PengurusMonitoringPanel } from "./PengurusMonitoringPanel";
 import { InstallShortcutButton } from "./InstallShortcutButton";
 
 export interface DashboardPayload {
@@ -70,7 +72,7 @@ export interface DashboardPayload {
   canViewSelectedSesi: boolean;
 }
 
-type NavTab = "dashboard" | "absensi" | "anggota" | "qr" | "accounts";
+type NavTab = "dashboard" | "absensi" | "anggota" | "pengurus" | "qr" | "accounts";
 
 export function DashboardClient({
   initialData,
@@ -351,6 +353,16 @@ export function DashboardClient({
       mobileLabel: "Anggota",
       icon: Users,
     },
+    ...(data.admin.role === "DAERAH"
+      ? [
+          {
+            id: "pengurus" as const,
+            label: "Pantau Pengurus",
+            mobileLabel: "Pengurus",
+            icon: Award,
+          },
+        ]
+      : []),
     {
       id: "qr",
       label: "Proyektor QR & Laporan",
@@ -1127,6 +1139,10 @@ export function DashboardClient({
             />
           )}
 
+          {activeTab === "pengurus" && data.admin.role === "DAERAH" && (
+            <PengurusMonitoringPanel />
+          )}
+
           {activeTab === "qr" && (
             <QrLaporanPanel
               sessions={data.sessions}
@@ -1152,8 +1168,12 @@ export function DashboardClient({
         aria-label="Navigasi Mobile"
       >
         <div
-          className={`grid gap-1 px-2 pt-1.5 ${
-            navItems.length === 5 ? "grid-cols-5" : "grid-cols-4"
+          className={`grid gap-1 px-1.5 pt-1.5 ${
+            navItems.length === 6
+              ? "grid-cols-6"
+              : navItems.length === 5
+                ? "grid-cols-5"
+                : "grid-cols-4"
           }`}
         >
           {navItems.map((item) => {
@@ -1164,7 +1184,7 @@ export function DashboardClient({
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[11px] font-semibold transition ${
+                className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1 text-[10px] font-semibold transition sm:text-[11px] ${
                   active
                     ? "bg-emerald-50 text-emerald-700"
                     : "text-slate-500 hover:text-slate-800"

@@ -148,3 +148,77 @@ export function sortKepengurusans(
     return PERAN_PENGURUS_META[a.peran].order - PERAN_PENGURUS_META[b.peran].order;
   });
 }
+
+const JABATAN_PRIORITY_KEYWORDS: Array<{ match: RegExp; weight: number }> = [
+  { match: /^ketua\s*(umum)?$/i, weight: 10 },
+  { match: /^ketua\b/i, weight: 15 },
+  { match: /^wakil\s*ketua\b/i, weight: 20 },
+  { match: /^sekretaris\b/i, weight: 30 },
+  { match: /^wakil\s*sekretaris\b/i, weight: 35 },
+  { match: /^bendahara\b/i, weight: 40 },
+  { match: /^wakil\s*bendahara\b/i, weight: 45 },
+];
+
+export interface JabatanGroupMeta {
+  key: string;
+  label: string;
+  priority: number;
+}
+
+/**
+ * Mengelompokkan & mengurutkan jabatan pengurus secara otomatis:
+ * 1. Bapak Kiayi
+ * 2. Wakil Kiayi
+ * 3. Jabatan struktural inti (Ketua, Wakil Ketua, Sekretaris, Bendahara)
+ * 4. Jabatan lainnya yang diisi admin (urut A-Z, digabung case-insensitive)
+ * 5. Pengurus tanpa keterangan jabatan (paling akhir)
+ */
+export function resolveJabatanGroupMeta(
+  peran: PeranPengurusType,
+  jabatan: string | null | undefined
+): JabatanGroupMeta {
+  if (peran === "KIAYI") {
+    return { key: "PERAN:KIAYI", label: "Bapak Kiayi", priority: 0 };
+  }
+  if (peran === "WAKIL_KIAYI") {
+    return { key: "PERAN:WAKIL_KIAYI", label: "Wakil Kiayi", priority: 1 };
+  }
+  const clean = String(jabatan ?? "").replace(/\s+/g, " ").trim();
+  if (!clean) {
+    return {
+      key: "JABATAN:__KOSONG__",
+      label: "Pengurus (Tanpa Keterangan Jabatan)",
+      priority: 999,
+    };
+  }
+  const lower = clean.toLowerCase();
+  let priority = 100;
+  for (const rule of JABATAN_PRIORITY_KEYWORDS) {
+    if (rule.match.test(clean)) {
+      priority = rule.weight;
+      break;
+    }
+  }
+  const titleLabel = clean
+    .split(" ")
+    .map((word) =>
+      word.length <= 3 && word === word.toUpperCase()
+        ? word
+        : word.charAt(0).toUpperCase() + word.slice(1)
+    )
+    .join(" ");
+
+  return {
+    key: `JABATAN:${lower}`,
+    label: titleLabel,
+    priority,
+  };
+}
+
+export function compareJabatanGroups(
+  a: JabatanGroupMeta,
+  b: JabatanGroupMeta
+): number {
+  if (a.priority !== b.priority) return a.priority - b.priority;
+  return a.label.localeCompare(b.label, "id", { sensitivity: "base" });
+}

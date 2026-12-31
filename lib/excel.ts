@@ -19,6 +19,7 @@ import {
   parseIsoDateToUtc,
 } from "./kategori-usia";
 import { formatTargetPengurusLabel } from "./kepengurusan";
+import type { PengurusMonitoringPayload } from "./pengurus-monitoring";
 import { normalizeNoHp } from "./phone";
 import type { KategoriUsiaType } from "./types";
 
@@ -901,5 +902,151 @@ export function buildMonthlyRekapWorkbook(params: {
   const safeScope = sanitizeFilenameSegment(wilayahLabel) || "Wongkota";
   const filename = `Rekap_Bulanan_Wongkota_${safeScope}_${safePeriod}.xlsx`;
 
+  return { buffer, filename };
+}
+
+export function buildPengurusMonitoringWorkbook(
+  payload: PengurusMonitoringPayload,
+  periodeLabel: string
+): { buffer: Buffer; filename: string } {
+  const scopeLabel =
+    payload.scopeSesi === "PENGURUS_ONLY"
+      ? "Khusus Pengajian Pengurus"
+      : "Semua Sesi yang Diikuti";
+
+  const aoa: (string | number)[][] = [
+    ["LAPORAN KEHADIRAN PENGURUS - ABSEN WONGKOTA"],
+    [`Periode : ${periodeLabel} | Cakupan Sesi : ${scopeLabel}`],
+    [
+      `Ringkasan Keseluruhan : Total Jabatan Terdaftar: ${payload.overall.jumlahPersonil} | Total Sesi: ${payload.totalSesi} | Hadir: ${payload.overall.hadir} (${payload.overall.hadirPct}%) | Izin: ${payload.overall.izin} | Sakit: ${payload.overall.sakit} | Alpa: ${payload.overall.alpa}`,
+    ],
+    [],
+    [
+      "No",
+      "Jabatan / Peran",
+      "Tingkat",
+      "Wilayah Tugas",
+      "Nama Pengurus",
+      "Asal Kelompok",
+      "Asal Desa",
+      "No. HP / WA",
+      "Sesi Wajib",
+      "Hadir",
+      "Izin",
+      "Sakit",
+      "Alpa",
+      "Persentase Hadir",
+    ],
+  ];
+
+  payload.items.forEach((item, idx) => {
+    const tingkatLabel =
+      item.tingkat === "DAERAH"
+        ? "Daerah"
+        : item.tingkat === "DESA"
+          ? "Desa"
+          : "Kelompok";
+    aoa.push([
+      idx + 1,
+      item.jabatanLabel,
+      tingkatLabel,
+      item.wilayahLabel,
+      item.nama,
+      item.anggotaKelompokNama,
+      item.anggotaDesaNama,
+      item.noHp ?? "-",
+      item.totalWajib,
+      item.hadir,
+      item.izin,
+      item.sakit,
+      item.alpa,
+      `${item.hadirPct}%`,
+    ]);
+  });
+
+  const worksheet = XLSX.utils.aoa_to_sheet(aoa);
+  const colWidths = [
+    { wch: 6 },
+    { wch: 24 },
+    { wch: 12 },
+    { wch: 26 },
+    { wch: 26 },
+    { wch: 20 },
+    { wch: 16 },
+    { wch: 16 },
+    { wch: 12 },
+    { wch: 10 },
+    { wch: 10 },
+    { wch: 10 },
+    { wch: 10 },
+    { wch: 16 },
+  ];
+
+  for (let r = 4; r < aoa.length; r++) {
+    const row = aoa[r];
+    for (let c = 0; c < colWidths.length; c++) {
+      const len = String(row[c] ?? "").length + 3;
+      if (len > colWidths[c].wch) {
+        colWidths[c].wch = Math.min(len, 42);
+      }
+    }
+  }
+  worksheet["!cols"] = colWidths;
+
+  const summaryAoa: (string | number)[][] = [
+    ["RINGKASAN KEHADIRAN PER JABATAN PENGURUS"],
+    [`Periode : ${periodeLabel} | Cakupan Sesi : ${scopeLabel}`],
+    [],
+    [
+      "No",
+      "Jabatan / Peran",
+      "Jumlah Pengurus",
+      "Total Kehadiran Wajib",
+      "Hadir",
+      "Izin",
+      "Sakit",
+      "Alpa",
+      "Persentase Hadir",
+    ],
+  ];
+
+  payload.jabatanGroups.forEach((g, idx) => {
+    summaryAoa.push([
+      idx + 1,
+      g.jabatanLabel,
+      g.jumlahPersonil,
+      g.totalWajib,
+      g.hadir,
+      g.izin,
+      g.sakit,
+      g.alpa,
+      `${g.hadirPct}%`,
+    ]);
+  });
+
+  const summarySheet = XLSX.utils.aoa_to_sheet(summaryAoa);
+  summarySheet["!cols"] = [
+    { wch: 6 },
+    { wch: 30 },
+    { wch: 18 },
+    { wch: 22 },
+    { wch: 10 },
+    { wch: 10 },
+    { wch: 10 },
+    { wch: 10 },
+    { wch: 18 },
+  ];
+
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Daftar Pengurus");
+  XLSX.utils.book_append_sheet(workbook, summarySheet, "Ringkasan Jabatan");
+
+  const buffer = XLSX.write(workbook, {
+    type: "buffer",
+    bookType: "xlsx",
+  }) as Buffer;
+
+  const safePeriod = sanitizeFilenameSegment(periodeLabel) || "Semua_Periode";
+  const filename = `Rekap_Pengurus_Wongkota_${safePeriod}.xlsx`;
   return { buffer, filename };
 }
