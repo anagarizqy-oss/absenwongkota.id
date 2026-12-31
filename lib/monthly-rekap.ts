@@ -77,6 +77,7 @@ export async function getMonthlyRekapPayload(
     include: {
       desa: { select: { nama: true } },
       kelompok: { select: { nama: true } },
+      pesertaKhusus: { select: { anggotaId: true } },
     },
     orderBy: [{ tanggal: "desc" }, { id: "desc" }],
   });
@@ -382,6 +383,7 @@ export async function getMonthlyDashboardStats(
     include: {
       desa: { select: { nama: true } },
       kelompok: { select: { nama: true } },
+      pesertaKhusus: { select: { anggotaId: true } },
     },
     orderBy: [{ tanggal: "desc" }, { id: "desc" }],
   });
@@ -515,6 +517,7 @@ export async function getMonthlyDashboardStats(
         if (
           !isAnggotaEligibleForSesi(
             {
+              id: a.id,
               jenisKelamin: a.jenisKelamin,
               kategoriUsia,
               kepengurusans: a.kepengurusans,

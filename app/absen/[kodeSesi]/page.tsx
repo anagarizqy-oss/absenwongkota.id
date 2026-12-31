@@ -26,6 +26,7 @@ export default async function PublicAbsenPage(props: {
     include: {
       desa: { select: { id: true, nama: true } },
       kelompok: { select: { id: true, nama: true, desaId: true } },
+      pesertaKhusus: { select: { anggotaId: true } },
     },
   });
 
@@ -35,6 +36,7 @@ export default async function PublicAbsenPage(props: {
 
   const targetKategori = parseTargetKategoriJson(sesiRaw.targetKategoriJson);
   const targetPengurus = parseTargetPengurusJson(sesiRaw.targetPengurusJson);
+  const targetAnggotaIds = sesiRaw.pesertaKhusus.map((p) => p.anggotaId);
 
   const sesi: PublicSesiData = {
     kodeSesi: sesiRaw.kodeSesi,
@@ -43,6 +45,7 @@ export default async function PublicAbsenPage(props: {
     targetPeserta: (sesiRaw.targetPeserta as TargetPesertaType) || "UMUM",
     targetKategori,
     targetPengurus,
+    targetAnggotaIds,
     desaId: sesiRaw.desaId,
     desaNama: sesiRaw.desa?.nama ?? null,
     kelompokId: sesiRaw.kelompokId,
@@ -59,17 +62,31 @@ export default async function PublicAbsenPage(props: {
     return <PublicAbsenClient found={true} sesi={sesi} desas={[]} />;
   }
 
-  const desaFilter =
-    sesi.tingkat === "DESA" && sesi.desaId
+  const desaFilter = {
+    ...(sesi.tingkat === "DESA" && sesi.desaId
       ? { id: sesi.desaId }
       : sesi.tingkat === "KELOMPOK" && sesi.desaId
         ? { id: sesi.desaId }
-        : {};
+        : {}),
+    ...(targetAnggotaIds.length > 0
+      ? {
+          kelompoks: {
+            some: {
+              anggotas: { some: { id: { in: targetAnggotaIds } } },
+            },
+          },
+        }
+      : {}),
+  };
 
-  const kelompokFilter =
-    sesi.tingkat === "KELOMPOK" && sesi.kelompokId
+  const kelompokFilter = {
+    ...(sesi.tingkat === "KELOMPOK" && sesi.kelompokId
       ? { id: sesi.kelompokId }
-      : {};
+      : {}),
+    ...(targetAnggotaIds.length > 0
+      ? { anggotas: { some: { id: { in: targetAnggotaIds } } } }
+      : {}),
+  };
 
   const desasRaw = await prisma.desa.findMany({
     where: desaFilter,
@@ -94,9 +111,11 @@ export default async function PublicAbsenPage(props: {
     ? await prisma.anggota.findMany({
         where: {
           kelompokId: initialKelompokId,
-          ...(sesi.targetPeserta !== "UMUM"
-            ? { jenisKelamin: sesi.targetPeserta }
-            : {}),
+          ...(targetAnggotaIds.length > 0
+            ? { id: { in: targetAnggotaIds } }
+            : sesi.targetPeserta !== "UMUM"
+              ? { jenisKelamin: sesi.targetPeserta }
+              : {}),
         },
         orderBy: { nama: "asc" },
         select: {
@@ -127,6 +146,7 @@ export default async function PublicAbsenPage(props: {
       });
       return isAnggotaEligibleForSesi(
         {
+          id: a.id,
           jenisKelamin: a.jenisKelamin,
           kategoriUsia,
           kepengurusans:
@@ -134,7 +154,12 @@ export default async function PublicAbsenPage(props: {
               ? a.kepengurusans
               : undefined,
         },
-        { targetPeserta: sesi.targetPeserta, targetKategori, targetPengurus }
+        {
+          targetPeserta: sesi.targetPeserta,
+          targetKategori,
+          targetPengurus,
+          targetAnggotaIds,
+        }
       );
     })
     .map((a) => ({

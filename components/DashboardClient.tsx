@@ -603,17 +603,31 @@ export function DashboardClient({
                               : `Kelompok ${selectedSesi.kelompokNama ?? ""}`}
                         </span>
 
-                        <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/25">
-                          {formatTargetPesertaLabel(selectedSesi.targetPeserta)} •{" "}
-                          {formatTargetKategoriLabel(selectedSesi.targetKategori)}
-                        </span>
-
-                        {selectedSesi.targetPengurus.length > 0 && (
-                          <span className="rounded-full bg-amber-400/25 px-3 py-1 text-xs font-bold text-amber-100 ring-1 ring-amber-300/40">
-                            {formatTargetPengurusLabel(
-                              selectedSesi.targetPengurus
-                            )}
+                        {selectedSesi.targetAnggotaIds.length > 0 ? (
+                          <span className="rounded-full bg-violet-400/30 px-3 py-1 text-xs font-bold text-violet-100 ring-1 ring-violet-300/40">
+                            Khusus {selectedSesi.targetAnggotaIds.length} Orang
+                            Terpilih
                           </span>
+                        ) : (
+                          <>
+                            <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/25">
+                              {formatTargetPesertaLabel(
+                                selectedSesi.targetPeserta
+                              )}{" "}
+                              •{" "}
+                              {formatTargetKategoriLabel(
+                                selectedSesi.targetKategori
+                              )}
+                            </span>
+
+                            {selectedSesi.targetPengurus.length > 0 && (
+                              <span className="rounded-full bg-amber-400/25 px-3 py-1 text-xs font-bold text-amber-100 ring-1 ring-amber-300/40">
+                                {formatTargetPengurusLabel(
+                                  selectedSesi.targetPengurus
+                                )}
+                              </span>
+                            )}
+                          </>
                         )}
                       </div>
 
@@ -1175,6 +1189,9 @@ export function DashboardClient({
         open={showNewSesiModal}
         adminRole={data.admin.role}
         editingSesi={editingSesi}
+        anggotaOptions={data.directoryAnggotaRows}
+        desaList={data.desaBreakdown}
+        kelompokList={data.kelompokBreakdown}
         onClose={() => {
           setShowNewSesiModal(false);
           setEditingSesi(null);

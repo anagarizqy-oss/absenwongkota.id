@@ -7,7 +7,7 @@ import {
   getAllowedTargetPengurusOptions,
   parseTargetPengurusJson,
 } from "@/lib/kepengurusan";
-import { serializeSesi } from "@/lib/dashboard-data";
+import { serializeSesi, validateScopedAnggotaIds } from "@/lib/dashboard-data";
 import type { MateriItem } from "@/lib/types";
 
 export async function PATCH(
@@ -67,6 +67,18 @@ export async function PATCH(
         : parseTargetPengurusJson(existing.targetPengurusJson);
     const isAktif =
       body.isAktif !== undefined ? Boolean(body.isAktif) : existing.isAktif;
+    const hasAnggotaIdsField = body.targetAnggotaIds !== undefined;
+    let targetAnggotaIds: number[] = [];
+    if (hasAnggotaIdsField) {
+      const validated = await validateScopedAnggotaIds(
+        admin,
+        body.targetAnggotaIds
+      );
+      if (validated.error) {
+        return NextResponse.json({ error: validated.error }, { status: 400 });
+      }
+      targetAnggotaIds = validated.ids;
+    }
 
     const rawMateri = Array.isArray(body.daftarMateri) ? body.daftarMateri : [];
     const daftarMateri: MateriItem[] = rawMateri
@@ -106,30 +118,42 @@ export async function PATCH(
       );
     }
 
-    const updated = await prisma.sesiPengajian.update({
-      where: { id: sesiId },
-      data: {
-        judulAgenda,
-        tanggal,
-        jamMulai,
-        jamSelesai,
-        tempat,
-        targetPeserta,
-        targetKategoriJson:
-          targetKategori.length > 0
-            ? (targetKategori as unknown as object)
-            : Prisma.DbNull,
-        targetPengurusJson:
-          targetPengurus.length > 0
-            ? (targetPengurus as unknown as object)
-            : Prisma.DbNull,
-        daftarMateriJson: daftarMateri as unknown as object,
-        isAktif,
-      },
-      include: {
-        desa: { select: { nama: true } },
-        kelompok: { select: { nama: true } },
-      },
+    const updated = await prisma.$transaction(async (tx) => {
+      if (hasAnggotaIdsField) {
+        await tx.sesiPesertaKhusus.deleteMany({ where: { sesiId } });
+        if (targetAnggotaIds.length > 0) {
+          await tx.sesiPesertaKhusus.createMany({
+            data: targetAnggotaIds.map((anggotaId) => ({ sesiId, anggotaId })),
+          });
+        }
+      }
+
+      return tx.sesiPengajian.update({
+        where: { id: sesiId },
+        data: {
+          judulAgenda,
+          tanggal,
+          jamMulai,
+          jamSelesai,
+          tempat,
+          targetPeserta,
+          targetKategoriJson:
+            targetKategori.length > 0
+              ? (targetKategori as unknown as object)
+              : Prisma.DbNull,
+          targetPengurusJson:
+            targetPengurus.length > 0
+              ? (targetPengurus as unknown as object)
+              : Prisma.DbNull,
+          daftarMateriJson: daftarMateri as unknown as object,
+          isAktif,
+        },
+        include: {
+          desa: { select: { nama: true } },
+          kelompok: { select: { nama: true } },
+          pesertaKhusus: { select: { anggotaId: true } },
+        },
+      });
     });
 
     return NextResponse.json({ sesi: serializeSesi(updated) });

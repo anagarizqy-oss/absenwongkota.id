@@ -21,6 +21,7 @@ export async function GET(
       include: {
         desa: { select: { id: true, nama: true } },
         kelompok: { select: { id: true, nama: true, desaId: true } },
+        pesertaKhusus: { select: { anggotaId: true } },
       },
     });
 
@@ -33,6 +34,7 @@ export async function GET(
 
     const targetKategori = parseTargetKategoriJson(sesi.targetKategoriJson);
     const targetPengurus = parseTargetPengurusJson(sesi.targetPengurusJson);
+    const targetAnggotaIds = sesi.pesertaKhusus.map((p) => p.anggotaId);
 
     if (!sesi.isAktif) {
       return NextResponse.json({
@@ -45,6 +47,7 @@ export async function GET(
           targetPeserta: sesi.targetPeserta,
           targetKategori,
           targetPengurus,
+          targetAnggotaIds,
           tanggal: sesi.tanggal.toISOString(),
           jamMulai: sesi.jamMulai,
           jamSelesai: sesi.jamSelesai,
@@ -54,17 +57,31 @@ export async function GET(
       });
     }
 
-    const desaFilter =
-      sesi.tingkat === "DESA" && sesi.desaId
+    const desaFilter = {
+      ...(sesi.tingkat === "DESA" && sesi.desaId
         ? { id: sesi.desaId }
         : sesi.tingkat === "KELOMPOK" && sesi.desaId
           ? { id: sesi.desaId }
-          : {};
+          : {}),
+      ...(targetAnggotaIds.length > 0
+        ? {
+            kelompoks: {
+              some: {
+                anggotas: { some: { id: { in: targetAnggotaIds } } },
+              },
+            },
+          }
+        : {}),
+    };
 
-    const kelompokFilter =
-      sesi.tingkat === "KELOMPOK" && sesi.kelompokId
+    const kelompokFilter = {
+      ...(sesi.tingkat === "KELOMPOK" && sesi.kelompokId
         ? { id: sesi.kelompokId }
-        : {};
+        : {}),
+      ...(targetAnggotaIds.length > 0
+        ? { anggotas: { some: { id: { in: targetAnggotaIds } } } }
+        : {}),
+    };
 
     const desasRaw = await prisma.desa.findMany({
       where: desaFilter,
@@ -89,9 +106,11 @@ export async function GET(
       ? await prisma.anggota.findMany({
           where: {
             kelompokId: initialKelompokId,
-            ...(sesi.targetPeserta !== "UMUM"
-              ? { jenisKelamin: sesi.targetPeserta }
-              : {}),
+            ...(targetAnggotaIds.length > 0
+              ? { id: { in: targetAnggotaIds } }
+              : sesi.targetPeserta !== "UMUM"
+                ? { jenisKelamin: sesi.targetPeserta }
+                : {}),
           },
           orderBy: { nama: "asc" },
           select: {
@@ -122,6 +141,7 @@ export async function GET(
         });
         return isAnggotaEligibleForSesi(
           {
+            id: a.id,
             jenisKelamin: a.jenisKelamin,
             kategoriUsia,
             kepengurusans:
@@ -129,7 +149,12 @@ export async function GET(
                 ? a.kepengurusans
                 : undefined,
           },
-          { targetPeserta: sesi.targetPeserta, targetKategori, targetPengurus }
+          {
+            targetPeserta: sesi.targetPeserta,
+            targetKategori,
+            targetPengurus,
+            targetAnggotaIds,
+          }
         );
       })
       .map((a) => ({
@@ -161,6 +186,7 @@ export async function GET(
         targetPeserta: sesi.targetPeserta,
         targetKategori,
         targetPengurus,
+        targetAnggotaIds,
         desaId: sesi.desaId,
         desaNama: sesi.desa?.nama ?? null,
         kelompokId: sesi.kelompokId,

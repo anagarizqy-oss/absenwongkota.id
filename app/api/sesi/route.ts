@@ -7,7 +7,7 @@ import {
   getAllowedTargetPengurusOptions,
   parseTargetPengurusJson,
 } from "@/lib/kepengurusan";
-import { serializeSesi } from "@/lib/dashboard-data";
+import { serializeSesi, validateScopedAnggotaIds } from "@/lib/dashboard-data";
 import type { MateriItem } from "@/lib/types";
 
 export async function GET() {
@@ -35,6 +35,7 @@ export async function GET() {
       include: {
         desa: { select: { nama: true } },
         kelompok: { select: { nama: true } },
+        pesertaKhusus: { select: { anggotaId: true } },
       },
       orderBy: [{ isAktif: "desc" }, { tanggal: "desc" }, { createdAt: "desc" }],
     });
@@ -74,6 +75,11 @@ export async function POST(req: Request) {
     const targetPengurus = parseTargetPengurusJson(body.targetPengurus).filter(
       (t) => allowedPengurusSet.has(t)
     );
+    const { ids: targetAnggotaIds, error: anggotaIdsError } =
+      await validateScopedAnggotaIds(admin, body.targetAnggotaIds);
+    if (anggotaIdsError) {
+      return NextResponse.json({ error: anggotaIdsError }, { status: 400 });
+    }
     const isAktif = Boolean(body.isAktif ?? true);
 
     const rawMateri = Array.isArray(body.daftarMateri) ? body.daftarMateri : [];
@@ -130,6 +136,13 @@ export async function POST(req: Request) {
           targetKategori.length > 0 ? (targetKategori as unknown as object) : undefined,
         targetPengurusJson:
           targetPengurus.length > 0 ? (targetPengurus as unknown as object) : undefined,
+        ...(targetAnggotaIds.length > 0
+          ? {
+              pesertaKhusus: {
+                create: targetAnggotaIds.map((anggotaId) => ({ anggotaId })),
+              },
+            }
+          : {}),
         desaId,
         kelompokId,
         tanggal,
@@ -142,6 +155,7 @@ export async function POST(req: Request) {
       include: {
         desa: { select: { nama: true } },
         kelompok: { select: { nama: true } },
+        pesertaKhusus: { select: { anggotaId: true } },
       },
     });
 

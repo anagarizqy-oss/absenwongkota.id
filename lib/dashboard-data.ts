@@ -29,6 +29,7 @@ export function serializeSesi(sesi: {
   targetPeserta: string;
   targetKategoriJson?: unknown;
   targetPengurusJson?: unknown;
+  pesertaKhusus?: Array<{ anggotaId: number }>;
   desaId: number | null;
   desa?: { nama: string } | null;
   kelompokId: number | null;
@@ -49,6 +50,9 @@ export function serializeSesi(sesi: {
     targetPeserta: (sesi.targetPeserta as TargetPesertaType) || "UMUM",
     targetKategori: parseTargetKategoriJson(sesi.targetKategoriJson),
     targetPengurus: parseTargetPengurusJson(sesi.targetPengurusJson),
+    targetAnggotaIds: Array.isArray(sesi.pesertaKhusus)
+      ? sesi.pesertaKhusus.map((p) => p.anggotaId)
+      : [],
     desaId: sesi.desaId,
     desaNama: sesi.desa?.nama ?? null,
     kelompokId: sesi.kelompokId,
@@ -61,6 +65,43 @@ export function serializeSesi(sesi: {
     isAktif: sesi.isAktif,
     createdAt: sesi.createdAt.toISOString(),
   };
+}
+
+export async function validateScopedAnggotaIds(
+  admin: AdminSession,
+  rawIds: unknown
+): Promise<{ ids: number[]; error?: string }> {
+  if (!Array.isArray(rawIds)) return { ids: [] };
+  const cleanIds = Array.from(
+    new Set(
+      rawIds
+        .map((v) => Number(v))
+        .filter((n) => Number.isInteger(n) && n > 0)
+    )
+  );
+  if (cleanIds.length === 0) return { ids: [] };
+
+  const found = await prisma.anggota.findMany({
+    where: {
+      id: { in: cleanIds },
+      ...(admin.role === "KELOMPOK"
+        ? { kelompokId: admin.kelompokId ?? -1 }
+        : admin.role === "DESA"
+          ? { kelompok: { desaId: admin.desaId ?? -1 } }
+          : {}),
+    },
+    select: { id: true },
+  });
+
+  if (found.length !== cleanIds.length) {
+    return {
+      ids: [],
+      error:
+        "Sebagian anggota pilihan tidak ditemukan atau berada di luar cakupan wilayah Anda.",
+    };
+  }
+
+  return { ids: found.map((f) => f.id) };
 }
 
 function buildKpi(
@@ -110,6 +151,7 @@ export async function getDashboardPayload(
     include: {
       desa: { select: { nama: true } },
       kelompok: { select: { nama: true } },
+      pesertaKhusus: { select: { anggotaId: true } },
     },
     orderBy: [{ isAktif: "desc" }, { tanggal: "desc" }, { createdAt: "desc" }],
   });

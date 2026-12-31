@@ -831,11 +831,14 @@ export function buildMonthlyRekapWorkbook(params: {
           ? `Desa ${sesi.desaNama ?? "-"}`
           : `Kelompok ${sesi.kelompokNama ?? "-"}`;
 
-    const targetLabel = `${formatTargetPesertaLabel(sesi.targetPeserta)} • ${formatTargetKategoriLabel(sesi.targetKategori)}${
-      sesi.targetPengurus && sesi.targetPengurus.length > 0
-        ? ` • ${formatTargetPengurusLabel(sesi.targetPengurus)}`
-        : ""
-    }`;
+    const targetLabel =
+      sesi.targetAnggotaIds && sesi.targetAnggotaIds.length > 0
+        ? `Khusus ${sesi.targetAnggotaIds.length} Orang Terpilih`
+        : `${formatTargetPesertaLabel(sesi.targetPeserta)} • ${formatTargetKategoriLabel(sesi.targetKategori)}${
+            sesi.targetPengurus && sesi.targetPengurus.length > 0
+              ? ` • ${formatTargetPengurusLabel(sesi.targetPengurus)}`
+              : ""
+          }`;
 
     aoa.push([
       idx + 1,

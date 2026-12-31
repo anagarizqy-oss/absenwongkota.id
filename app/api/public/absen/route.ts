@@ -60,6 +60,9 @@ export async function POST(req: Request) {
 
     const sesi = await prisma.sesiPengajian.findUnique({
       where: { kodeSesi },
+      include: {
+        pesertaKhusus: { select: { anggotaId: true } },
+      },
     });
 
     if (!sesi || !sesi.isAktif) {
@@ -120,12 +123,18 @@ export async function POST(req: Request) {
     }
 
     const targetPengurus = parseTargetPengurusJson(sesi.targetPengurusJson);
+    const targetAnggotaIds = sesi.pesertaKhusus.map((p) => p.anggotaId);
 
-    if (isNamaBaru && targetPengurus.length > 0) {
+    if (
+      isNamaBaru &&
+      (targetPengurus.length > 0 || targetAnggotaIds.length > 0)
+    ) {
       return NextResponse.json(
         {
           error:
-            "Sesi pengajian khusus pengurus hanya dapat diisi oleh anggota yang sudah ditandai sebagai Pengurus / Kiayi / Wakil Kiayi oleh admin.",
+            targetAnggotaIds.length > 0
+              ? "Sesi ini khusus untuk peserta yang dipilih oleh admin."
+              : "Sesi pengajian khusus pengurus hanya dapat diisi oleh anggota yang sudah ditandai sebagai Pengurus / Kiayi / Wakil Kiayi oleh admin.",
         },
         { status: 403 }
       );
@@ -189,11 +198,17 @@ export async function POST(req: Request) {
         if (
           !isAnggotaEligibleForSesi(
             {
+              id: anggota.id,
               jenisKelamin: anggota.jenisKelamin,
               kategoriUsia,
               kepengurusans: anggota.kepengurusans,
             },
-            { targetPeserta: sesi.targetPeserta, targetKategori, targetPengurus }
+            {
+              targetPeserta: sesi.targetPeserta,
+              targetKategori,
+              targetPengurus,
+              targetAnggotaIds,
+            }
           )
         ) {
           throw new Error("GENDER_MISMATCH");

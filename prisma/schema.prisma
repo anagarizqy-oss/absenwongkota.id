@@ -111,6 +111,7 @@ model Anggota {
   createdAt     DateTime       @default(now())
   absensis      Absensi[]
   kepengurusans Kepengurusan[]
+  sesiKhusus    SesiPesertaKhusus[]
 
   @@index([kelompokId, nama])
 }
@@ -150,13 +151,26 @@ model SesiPengajian {
   jamSelesai       String
   tempat           String
   daftarMateriJson Json
-  isAktif          Boolean     @default(false)
-  createdAt        DateTime    @default(now())
+  isAktif          Boolean             @default(false)
+  createdAt        DateTime            @default(now())
   absensis         Absensi[]
+  pesertaKhusus    SesiPesertaKhusus[]
 
   @@index([tingkat, isAktif])
   @@index([desaId, isAktif])
   @@index([kelompokId, isAktif])
+}
+
+model SesiPesertaKhusus {
+  id        Int           @id @default(autoincrement())
+  sesiId    Int
+  sesi      SesiPengajian @relation(fields: [sesiId], references: [id], onDelete: Cascade)
+  anggotaId Int
+  anggota   Anggota       @relation(fields: [anggotaId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@unique([sesiId, anggotaId])
+  @@index([anggotaId])
 }
 
 model Absensi {

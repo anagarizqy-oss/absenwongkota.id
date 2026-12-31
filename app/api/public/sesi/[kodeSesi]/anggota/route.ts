@@ -35,6 +35,7 @@ export async function GET(
         desaId: true,
         kelompokId: true,
         isAktif: true,
+        pesertaKhusus: { select: { anggotaId: true } },
       },
     });
 
@@ -69,13 +70,16 @@ export async function GET(
 
     const targetKategori = parseTargetKategoriJson(sesi.targetKategoriJson);
     const targetPengurus = parseTargetPengurusJson(sesi.targetPengurusJson);
+    const targetAnggotaIds = sesi.pesertaKhusus.map((p) => p.anggotaId);
 
     const anggotasRaw = await prisma.anggota.findMany({
       where: {
         kelompokId: kelompok.id,
-        ...(sesi.targetPeserta !== "UMUM"
-          ? { jenisKelamin: sesi.targetPeserta }
-          : {}),
+        ...(targetAnggotaIds.length > 0
+          ? { id: { in: targetAnggotaIds } }
+          : sesi.targetPeserta !== "UMUM"
+            ? { jenisKelamin: sesi.targetPeserta }
+            : {}),
       },
       orderBy: { nama: "asc" },
       select: {
@@ -105,6 +109,7 @@ export async function GET(
         });
         return isAnggotaEligibleForSesi(
           {
+            id: a.id,
             jenisKelamin: a.jenisKelamin,
             kategoriUsia,
             kepengurusans:
@@ -112,7 +117,12 @@ export async function GET(
                 ? a.kepengurusans
                 : undefined,
           },
-          { targetPeserta: sesi.targetPeserta, targetKategori, targetPengurus }
+          {
+            targetPeserta: sesi.targetPeserta,
+            targetKategori,
+            targetPengurus,
+            targetAnggotaIds,
+          }
         );
       })
       .map((a) => ({

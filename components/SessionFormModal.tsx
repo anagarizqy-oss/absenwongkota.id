@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { Plus, Trash2, X } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Plus, Search, Trash2, Users, X } from "lucide-react";
 import {
   KATEGORI_USIA_META,
   SELECTABLE_KATEGORI_USIA,
@@ -12,18 +12,23 @@ import {
   getAllowedTargetPengurusOptions,
 } from "@/lib/kepengurusan";
 import type {
+  AnggotaAttendanceRow,
   KategoriUsiaType,
   MateriItem,
   RoleAdminType,
   SesiSummary,
   TargetPesertaType,
   TingkatSesiType,
+  WilayahBreakdownItem,
 } from "@/lib/types";
 
 interface SessionFormModalProps {
   open: boolean;
   adminRole: RoleAdminType;
   editingSesi?: SesiSummary | null;
+  anggotaOptions?: AnggotaAttendanceRow[];
+  desaList?: WilayahBreakdownItem[];
+  kelompokList?: WilayahBreakdownItem[];
   onClose: () => void;
   onCreated?: (sesi: SesiSummary) => void;
   onUpdated?: (sesi: SesiSummary) => void;
@@ -33,6 +38,9 @@ export function SessionFormModal({
   open,
   adminRole,
   editingSesi = null,
+  anggotaOptions = [],
+  desaList = [],
+  kelompokList = [],
   onClose,
   onCreated,
   onUpdated,
@@ -44,6 +52,9 @@ export function SessionFormModal({
       key={editingSesi ? `edit-${editingSesi.id}` : "new"}
       adminRole={adminRole}
       editingSesi={editingSesi}
+      anggotaOptions={anggotaOptions}
+      desaList={desaList}
+      kelompokList={kelompokList}
       onClose={onClose}
       onCreated={onCreated}
       onUpdated={onUpdated}
@@ -54,18 +65,25 @@ export function SessionFormModal({
 function SessionFormInner({
   adminRole,
   editingSesi,
+  anggotaOptions,
+  desaList,
+  kelompokList,
   onClose,
   onCreated,
   onUpdated,
 }: {
   adminRole: RoleAdminType;
   editingSesi: SesiSummary | null;
+  anggotaOptions: AnggotaAttendanceRow[];
+  desaList: WilayahBreakdownItem[];
+  kelompokList: WilayahBreakdownItem[];
   onClose: () => void;
   onCreated?: (sesi: SesiSummary) => void;
   onUpdated?: (sesi: SesiSummary) => void;
 }) {
   const isEditing = Boolean(editingSesi);
   const todayIso = new Date().toISOString().slice(0, 10);
+  const initialTargetIds = editingSesi?.targetAnggotaIds ?? [];
   const [judulAgenda, setJudulAgenda] = useState(
     editingSesi?.judulAgenda ?? ""
   );
@@ -77,6 +95,18 @@ function SessionFormInner({
     editingSesi?.jamSelesai ?? "10:00"
   );
   const [tempat, setTempat] = useState(editingSesi?.tempat ?? "");
+  const [participantMode, setParticipantMode] = useState<"FILTER" | "CUSTOM">(
+    initialTargetIds.length > 0 ? "CUSTOM" : "FILTER"
+  );
+  const [targetAnggotaIds, setTargetAnggotaIds] =
+    useState<number[]>(initialTargetIds);
+  const [memberQuery, setMemberQuery] = useState("");
+  const [memberDesaFilter, setMemberDesaFilter] = useState<number | "ALL">(
+    "ALL"
+  );
+  const [memberKelompokFilter, setMemberKelompokFilter] = useState<
+    number | "ALL"
+  >("ALL");
   const [targetPeserta, setTargetPeserta] = useState<TargetPesertaType>(
     editingSesi?.targetPeserta ?? "UMUM"
   );
@@ -94,6 +124,61 @@ function SessionFormInner({
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  const anggotaById = useMemo(() => {
+    const map = new Map<number, AnggotaAttendanceRow>();
+    for (const row of anggotaOptions) {
+      map.set(row.id, row);
+    }
+    return map;
+  }, [anggotaOptions]);
+
+  const targetAnggotaSet = useMemo(
+    () => new Set(targetAnggotaIds),
+    [targetAnggotaIds]
+  );
+
+  const visibleKelompokOptions = useMemo(() => {
+    if (memberDesaFilter === "ALL") return kelompokList;
+    return kelompokList.filter((k) => k.desaId === memberDesaFilter);
+  }, [kelompokList, memberDesaFilter]);
+
+  const filteredMemberOptions = useMemo(() => {
+    const q = memberQuery.trim().toLowerCase();
+    return anggotaOptions.filter((row) => {
+      if (memberDesaFilter !== "ALL" && row.desaId !== memberDesaFilter) {
+        return false;
+      }
+      if (
+        memberKelompokFilter !== "ALL" &&
+        row.kelompokId !== memberKelompokFilter
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        row.nama.toLowerCase().includes(q) ||
+        row.kelompokNama.toLowerCase().includes(q) ||
+        row.desaNama.toLowerCase().includes(q)
+      );
+    });
+  }, [anggotaOptions, memberDesaFilter, memberKelompokFilter, memberQuery]);
+
+  const toggleAnggotaId = (id: number) => {
+    setTargetAnggotaIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const selectFilteredMembers = () => {
+    setTargetAnggotaIds((prev) => {
+      const merged = new Set(prev);
+      for (const row of filteredMemberOptions) {
+        merged.add(row.id);
+      }
+      return Array.from(merged);
+    });
+  };
 
   const toggleKategori = (kat: KategoriUsiaType) => {
     setTargetKategori((prev) => {
@@ -139,6 +224,10 @@ function SessionFormInner({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (participantMode === "CUSTOM" && targetAnggotaIds.length === 0) {
+      setError("Pilih minimal 1 orang peserta khusus terlebih dahulu.");
+      return;
+    }
     setSaving(true);
     try {
       const endpoint = editingSesi ? `/api/sesi/${editingSesi.id}` : "/api/sesi";
@@ -156,6 +245,8 @@ function SessionFormInner({
           targetPeserta,
           targetKategori,
           targetPengurus,
+          targetAnggotaIds:
+            participantMode === "CUSTOM" ? targetAnggotaIds : [],
           daftarMateri,
           isAktif,
         }),
@@ -228,7 +319,202 @@ function SessionFormInner({
 
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Target Peserta Kegiatan
+              Mode Pemilihan Peserta
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setParticipantMode("FILTER")}
+                className={`min-h-[44px] rounded-xl border px-3 text-xs font-bold transition ${
+                  participantMode === "FILTER"
+                    ? "border-emerald-600 bg-emerald-600 text-white"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                Kriteria / Pengurus
+              </button>
+              <button
+                type="button"
+                onClick={() => setParticipantMode("CUSTOM")}
+                className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
+                  participantMode === "CUSTOM"
+                    ? "border-violet-600 bg-violet-600 text-white"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                <Users className="h-3.5 w-3.5" />
+                Orang Tertentu ({targetAnggotaIds.length})
+              </button>
+            </div>
+            <p className="mt-1 text-[11px] text-slate-400">
+              {participantMode === "CUSTOM"
+                ? "Hanya anggota yang Anda centang di bawah ini yang muncul di absensi, QR publik, dan rekap sesi."
+                : "Pilih peserta otomatis berdasarkan gender, kategori usia, atau jabatan pengurus."}
+            </p>
+          </div>
+
+          {participantMode === "CUSTOM" ? (
+            <div className="space-y-3 rounded-2xl border border-violet-200 bg-violet-50/40 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-bold text-slate-800">
+                    Pilih Peserta Khusus ({targetAnggotaIds.length} terpilih)
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Menampilkan anggota sesuai cakupan wilayah akun Anda.
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {filteredMemberOptions.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={selectFilteredMembers}
+                      className="rounded-lg border border-violet-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-violet-700 hover:bg-violet-50"
+                    >
+                      Pilih Hasil ({filteredMemberOptions.length})
+                    </button>
+                  )}
+                  {targetAnggotaIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setTargetAnggotaIds([])}
+                      className="rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50"
+                    >
+                      Hapus Semua
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {targetAnggotaIds.length > 0 && (
+                <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto rounded-xl border border-violet-100 bg-white p-2">
+                  {targetAnggotaIds.map((id) => {
+                    const person = anggotaById.get(id);
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => toggleAnggotaId(id)}
+                        className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2.5 py-0.5 text-[11px] font-semibold text-violet-800 hover:bg-violet-200"
+                      >
+                        <span>
+                          {person ? person.nama : `Anggota #${id}`}
+                        </span>
+                        <X className="h-3 w-3" />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="relative sm:col-span-2">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={memberQuery}
+                    onChange={(e) => setMemberQuery(e.target.value)}
+                    placeholder="Cari nama anggota atau kelompok..."
+                    className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-white pr-3 pl-9 text-xs outline-none focus:border-violet-600 focus:ring-2 focus:ring-violet-600/20"
+                  />
+                </div>
+                {adminRole === "DAERAH" && desaList.length > 0 && (
+                  <select
+                    value={memberDesaFilter}
+                    onChange={(e) => {
+                      const val =
+                        e.target.value === "ALL"
+                          ? "ALL"
+                          : Number(e.target.value);
+                      setMemberDesaFilter(val);
+                      setMemberKelompokFilter("ALL");
+                    }}
+                    className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-violet-600"
+                  >
+                    <option value="ALL">Semua Desa</option>
+                    {desaList.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        Desa {d.nama}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {(adminRole === "DAERAH" || adminRole === "DESA") &&
+                  visibleKelompokOptions.length > 0 && (
+                    <select
+                      value={memberKelompokFilter}
+                      onChange={(e) =>
+                        setMemberKelompokFilter(
+                          e.target.value === "ALL"
+                            ? "ALL"
+                            : Number(e.target.value)
+                        )
+                      }
+                      className={`min-h-[38px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-violet-600 ${
+                        adminRole === "DESA" ? "sm:col-span-2" : ""
+                      }`}
+                    >
+                      <option value="ALL">Semua Kelompok</option>
+                      {visibleKelompokOptions.map((k) => (
+                        <option key={k.id} value={k.id}>
+                          {k.nama}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+              </div>
+
+              <div className="max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 bg-white">
+                {filteredMemberOptions.length === 0 ? (
+                  <p className="px-3 py-4 text-center text-xs text-slate-400">
+                    Tidak ada anggota yang cocok dengan pencarian.
+                  </p>
+                ) : (
+                  filteredMemberOptions.slice(0, 80).map((row) => {
+                    const checked = targetAnggotaSet.has(row.id);
+                    return (
+                      <label
+                        key={row.id}
+                        className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs transition ${
+                          checked ? "bg-violet-50/70" : "hover:bg-slate-50"
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleAnggotaId(row.id)}
+                            className="h-4 w-4 rounded border-slate-300 text-violet-600 focus:ring-violet-600"
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-slate-800">
+                              {row.nama}
+                            </p>
+                            <p className="truncate text-[11px] text-slate-500">
+                              {row.kelompokNama} • Desa {row.desaNama}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                          {row.jenisKelamin === "PEREMPUAN" ? "P" : "L"}
+                        </span>
+                      </label>
+                    );
+                  })
+                )}
+              </div>
+              {filteredMemberOptions.length > 80 && (
+                <p className="text-[11px] text-slate-500">
+                  Menampilkan 80 dari {filteredMemberOptions.length} anggota.
+                  Ketik nama atau pilih kelompok untuk mempersempit hasil.
+                </p>
+              )}
+            </div>
+          ) : (
+            <>
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  Target Peserta Kegiatan
             </label>
             <div className="grid grid-cols-3 gap-2">
               {[
@@ -390,7 +676,9 @@ function SessionFormInner({
                 ? "Boleh pilih lebih dari satu tingkat pengurus. Bapak Kiayi & Wakil Kiayi di tingkat terpilih otomatis wajib ikut."
                 : "Jika dipilih Pengurus Kelompok, Bapak Kiayi & Wakil Kiayi kelompok otomatis wajib ikut."}
             </p>
-          </div>
+              </div>
+            </>
+          )}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>

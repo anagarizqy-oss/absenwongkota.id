@@ -55,6 +55,7 @@ export interface PublicSesiData {
   targetPeserta: TargetPesertaType;
   targetKategori: KategoriUsiaType[];
   targetPengurus?: TingkatSesiType[];
+  targetAnggotaIds?: number[];
   desaId: number | null;
   desaNama: string | null;
   kelompokId: number | null;
@@ -385,10 +386,17 @@ export function PublicAbsenClient({
             <span className="inline-flex rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-white ring-1 ring-white/25">
               {formatTargetKategoriLabel(sesi.targetKategori)}
             </span>
-            {sesi.targetPengurus && sesi.targetPengurus.length > 0 && (
-              <span className="inline-flex rounded-full bg-amber-400/25 px-2.5 py-0.5 text-[11px] font-bold text-amber-100 ring-1 ring-amber-300/40">
-                {formatTargetPengurusLabel(sesi.targetPengurus)}
+            {sesi.targetAnggotaIds && sesi.targetAnggotaIds.length > 0 ? (
+              <span className="inline-flex rounded-full bg-violet-400/30 px-2.5 py-0.5 text-[11px] font-bold text-violet-100 ring-1 ring-violet-300/40">
+                Khusus {sesi.targetAnggotaIds.length} Orang Terpilih
               </span>
+            ) : (
+              sesi.targetPengurus &&
+              sesi.targetPengurus.length > 0 && (
+                <span className="inline-flex rounded-full bg-amber-400/25 px-2.5 py-0.5 text-[11px] font-bold text-amber-100 ring-1 ring-amber-300/40">
+                  {formatTargetPengurusLabel(sesi.targetPengurus)}
+                </span>
+              )
             )}
           </div>
 
@@ -507,7 +515,9 @@ export function PublicAbsenClient({
                     ? "3. Pilih Nama Anggota"
                     : "2. Pilih Nama Anggota"}
               </label>
-              {(!sesi.targetPengurus || sesi.targetPengurus.length === 0) && (
+              {(!sesi.targetPengurus || sesi.targetPengurus.length === 0) &&
+                (!sesi.targetAnggotaIds ||
+                  sesi.targetAnggotaIds.length === 0) && (
                 <button
                   type="button"
                   onClick={() => {

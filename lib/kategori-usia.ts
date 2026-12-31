@@ -239,6 +239,7 @@ export function parseTargetKategoriJson(raw: unknown): KategoriUsiaType[] {
 
 export function isAnggotaEligibleForSesi(
   anggota: {
+    id?: number;
     jenisKelamin: string;
     kategoriUsia: KategoriUsiaType;
     kepengurusans?: Array<{ tingkat: TingkatSesiType | string }>;
@@ -247,8 +248,14 @@ export function isAnggotaEligibleForSesi(
     targetPeserta: string;
     targetKategori: KategoriUsiaType[];
     targetPengurus?: TingkatSesiType[];
+    targetAnggotaIds?: number[];
   }
 ): boolean {
+  if (sesi.targetAnggotaIds && sesi.targetAnggotaIds.length > 0) {
+    return (
+      anggota.id !== undefined && sesi.targetAnggotaIds.includes(anggota.id)
+    );
+  }
   if (
     sesi.targetPeserta !== "UMUM" &&
     anggota.jenisKelamin !== sesi.targetPeserta

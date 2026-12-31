@@ -37,6 +37,7 @@ export interface SesiSummary {
   targetPeserta: TargetPesertaType;
   targetKategori: KategoriUsiaType[];
   targetPengurus: TingkatSesiType[];
+  targetAnggotaIds: number[];
   desaId: number | null;
   desaNama: string | null;
   kelompokId: number | null;
